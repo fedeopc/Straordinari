@@ -51,6 +51,8 @@ h2{font-size:17px;font-weight:600;margin:0}
 .jobs{display:grid;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .jr{display:flex;justify-content:space-between;gap:12px;font-size:15px}.jr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}.jr b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .wk,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.bkwarn{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:22px;background:linear-gradient(135deg,rgba(255,159,10,.35),rgba(255,69,58,.25));font-size:14px;color:rgba(255,255,255,.85)}
+.bkwarn span{flex:1}.bkwarn b{display:block;color:#fff;font-size:15px}
 .calh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .sec.sm{height:38px;border-radius:999px;padding:0 14px;font-size:14px;font-weight:600}
 .sec.sm.on{background:rgba(255,255,255,.92);color:#0b0d12}
@@ -131,11 +133,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const KEY='straordinari.v1';
 const QUICK=[30,60,90,120,150,180,210,240];
 const PRESET=['Ufficio'];
-let D={},J=[];
-try{const raw=JSON.parse(localStorage.getItem(KEY)||'{}');if(raw&&typeof raw.days==='object')D=raw.days;if(raw&&Array.isArray(raw.jobs))J=raw.jobs.filter(x=>typeof x==='string'&&x.trim()&&!['ufficio'].includes(x.trim().toLowerCase()))}catch(e){}
+let D={},J=[],BK=null,FIRST=null;
+try{const raw=JSON.parse(localStorage.getItem(KEY)||'{}');if(raw&&typeof raw.days==='object')D=raw.days;if(raw){BK=raw.bk||null;FIRST=raw.first||null}if(raw&&Array.isArray(raw.jobs))J=raw.jobs.filter(x=>typeof x==='string'&&x.trim()&&!['ufficio'].includes(x.trim().toLowerCase()))}catch(e){}
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 if(!J.length){Object.keys(D).sort().reverse().forEach(k=>{const j=(D[k].job||'').trim();if(j&&!J.some(x=>same(x,j))&&!PRESET.some(x=>same(x,j)))J.push(j)})}
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({ver:1,days:D,jobs:J}));return true}catch(e){toast('Impossibile salvare sul telefono');return false}};
+const persist=()=>{if(!FIRST&&Object.keys(D).length)FIRST=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify({ver:1,days:D,jobs:J,bk:BK,first:FIRST}));return true}catch(e){toast('Impossibile salvare sul telefono');return false}};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const remember=j=>{j=j.trim();if(!j||PRESET.some(x=>same(x,j)))return;J=[j,...J.filter(x=>!same(x,j))].slice(0,60)};
 const dISO=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -151,7 +153,10 @@ let VM=TODAY.slice(0,7),SEL=TODAY,FLASH=null;
 const byJob=ks=>{const t=new Map();ks.forEach(k=>{const j=(D[k].job||'').trim()||'Senza luogo';t.set(j,(t.get(j)||0)+D[k].m)});return[...t.entries()].sort((a,b)=>b[1]-a[1])};
 const monthDays=()=>Object.keys(D).filter(k=>k.slice(0,7)===VM&&D[k].m>0).sort();
 let tt;
-function toast(msg,undo,ok){$('#tmsg').textContent=msg;$('#tok').hidden=!ok;const b=$('#tbtn');b.hidden=!undo;b.onclick=()=>{undo();$('#toast').hidden=true};$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true},undo?7000:2600)}
+function toast(msg,undo,ok,label,ms){$('#tmsg').textContent=msg;$('#tok').hidden=!ok;const b=$('#tbtn');b.textContent=label||'Annulla';b.hidden=!undo;b.onclick=()=>{$('#toast').hidden=true;undo()};$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true},ms||(undo?7000:2600))}
+const DAY=864e5;
+const bkDue=()=>{if(!Object.keys(D).length)return false;const ref=BK||FIRST;return!ref||Date.now()-new Date(ref).getTime()>30*DAY};
+const bkAgo=()=>{if(!BK)return'Non hai ancora salvato un backup';const g=Math.floor((Date.now()-new Date(BK).getTime())/DAY);return'Ultimo backup '+(g<1?'oggi':g===1?'ieri':g+' giorni fa')};
 let MULTI=false,MS=new Set();
 const targets=()=>MULTI?[...MS].filter(d=>d.slice(0,7)===VM).sort():(SEL&&SEL.slice(0,7)===VM?[SEL]:[]);
 const daysLbl=ds=>ds.length===1?dayShort(ds[0]):ds.length+' giorni';
@@ -205,6 +210,7 @@ function render(){
         ${MULTI?'':`<input id="note" maxlength="140" enterkeyhint="done" placeholder="Nota (facoltativa)" value="${esc(D[SEL].note||'')}">`}</div>`:''}
     </section>`:`<section class="g card"><h2>${MULTI?'Seleziona i giorni':'Scegli un giorno'}</h2><p class="hint">${MULTI?'Tocca nel calendario tutti i giorni con le stesse ore, poi scegli la durata: si salva su tutti insieme.':'Tocca un giorno nel calendario per segnare o correggere le ore.'}</p></section>`;
   $('#app').innerHTML=`
+  ${bkDue()?`<div class="g bkwarn"><span><b>${esc(bkAgo())}</b>Salvalo su iCloud, così non perdi gli straordinari se cambi telefono.</span><button class="sec sm" id="bnow">Salva ora</button></div>`:''}
   <header class="top"><h1>Straordinari</h1>
     <div class="mnav g"><button class="ib" data-mv="-1" aria-label="Mese precedente">‹</button><b>${esc(monthLbl(VM))}</b><button class="ib" data-mv="1"${VM>=TODAY.slice(0,7)?' disabled':''} aria-label="Mese successivo">›</button></div></header>
   <section class="g card hero"><div class="lbl">Totale del mese</div><div class="big">${Math.floor(tot/60)}<small>h</small> ${p2(tot%60)}<small>min</small></div>
@@ -217,7 +223,7 @@ function render(){
     <p class="note">Con "Excel del mese" si apre Condividi: scegli Mail e il file è già allegato.</p>
     <details><summary>Backup dei dati</summary>
       <div class="bk"><button class="sec" id="bsave">Salva backup</button><button class="sec" id="bload">Ripristina</button></div>
-      <p class="note">I dati stanno solo su questo telefono. Salva un backup ogni tanto, per esempio su iCloud Drive.</p></details>
+      <p class="note">${esc(bkAgo())}. I dati stanno solo su questo telefono: dopo l'Excel di fine mese l'app ti propone il backup, salvalo su iCloud Drive.</p></details>
   </section>`;
 }
 /* ---------- Excel (.xlsx) ---------- */
@@ -260,10 +266,14 @@ function monthXlsx(){
 }
 async function shareFile(blob,name){
   const file=new File([blob],name,{type:blob.type||'application/octet-stream'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}
-  catch(e){if(e&&e.name==='AbortError')return}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-  catch(e){toast('Impossibile salvare il file qui')}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return true}}
+  catch(e){if(e&&e.name==='AbortError')return false}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}
+  catch(e){toast('Impossibile salvare il file qui');return false}
+}
+async function saveBackup(){
+  const ok=await shareFile(new Blob([JSON.stringify({app:'straordinari',ver:1,saved:new Date().toISOString(),days:D,jobs:J},null,1)],{type:'application/json'}),'straordinari-backup-'+TODAY+'.json');
+  if(ok){BK=new Date().toISOString();persist();render();toast('Backup salvato',null,true)}
 }
 function summary(){const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0);
   return['Straordinari – '+monthLbl(VM),'',...ks.map(k=>dayShort(k)+'  '+fd(D[k].m)+(D[k].job?'  '+D[k].job:'')+(D[k].note?'  ('+D[k].note+')':'')),'','Totale: '+fd(tot)+' ('+fdec(tot)+') in '+ks.length+(ks.length===1?' giorno':' giorni')].join('\n')}
@@ -282,9 +292,10 @@ document.addEventListener('click',ev=>{
     applyDays(ds,d=>setMin(d,v),v?'Salvato · '+daysLbl(ds)+': '+fd(v):daysLbl(ds)+(ds.length>1?' azzerati':' azzerato'));return}
   if(t.dataset.add){const a=Number(t.dataset.add),ds=targets();
     applyDays(ds,d=>setMin(d,(D[d]?.m||0)+a),ds.length===1?((D[ds[0]]?.m||0)+a>0?'Salvato · '+daysLbl(ds)+': '+fd(Math.min(1440,(D[ds[0]]?.m||0)+a)):daysLbl(ds)+' azzerato'):'Salvato · '+daysLbl(ds)+' '+(a>0?'+':'−')+' 15 min');return}
-  if(t.id==='xlsx'){shareFile(monthXlsx(),'Straordinari '+monthLbl(VM)+'.xlsx');return}
+  if(t.id==='xlsx'){shareFile(monthXlsx(),'Straordinari '+monthLbl(VM)+'.xlsx').then(ok=>{if(ok)toast('Excel pronto. Salvi anche il backup?',saveBackup,true,'Salva backup',12000)});return}
+  if(t.id==='bnow'){saveBackup();return}
   if(t.id==='copy'){const s=summary();try{navigator.clipboard.writeText(s).then(()=>toast('Riepilogo copiato'),()=>toast('Copia non riuscita'))}catch(e){toast('Copia non riuscita')}return}
-  if(t.id==='bsave'){shareFile(new Blob([JSON.stringify({app:'straordinari',ver:1,saved:new Date().toISOString(),days:D,jobs:J},null,1)],{type:'application/json'}),'straordinari-backup-'+TODAY+'.json');return}
+  if(t.id==='bsave'){saveBackup();return}
   if(t.id==='bload'){$('#restore').click();return}
 });
 document.addEventListener('focusin',ev=>{if(ev.target.id==='job')openMenu(ev.target.value)});
