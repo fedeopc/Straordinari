@@ -1,5 +1,5 @@
 // Cambia VERSION quando aggiorni i file, così il telefono scarica la nuova versione.
-const VERSION = 'straordinari-v7';
+const VERSION = 'straordinari-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -10,7 +10,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    // no-cache: chiede sempre al server se c'è una versione nuova (niente copie vecchie dalla cache del browser)
+    fetch(e.request, { cache: 'no-cache' }).then(r => {
       if (r.ok && new URL(e.request.url).origin === location.origin) {
         const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy));
       }
