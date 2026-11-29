@@ -1,0 +1,10 @@
+STRAORDINARI – web app da installare sull'iPhone
+
+1. Carica TUTTI i file di questa cartella su un sito https (GitHub Pages o il tuo spazio web),
+   nella stessa cartella. Esempio: https://tuonome.github.io/straordinari/
+2. Apri l'indirizzo con Safari sull'iPhone.
+3. Tocca Condividi > "Aggiungi alla schermata Home".
+4. Da quel momento aprila sempre dall'icona: funziona anche senza rete.
+
+I dati restano solo sul telefono. Ogni tanto usa "Backup dei dati > Salva backup".
+Se modifichi i file, cambia VERSION in sw.js per far scaricare la nuova versione.
