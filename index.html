@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Straordinari</title>
-<meta name="theme-color" content="#06080c">
+<meta name="theme-color" content="#0a0a1f">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,16 +20,20 @@
    COLOUR and TYPE: notte quasi nera, aloni blu/viola/rosso, vetro bianco traslucido, accento rosso iOS; font di sistema
    LAYOUT: totale, calendario, giorno scelto con tasti rapidi e luogo, fine mese */
 :root{color-scheme:dark;--ink:#fff;--mute:rgba(235,235,245,.62);--faint:rgba(235,235,245,.32);--red:#ff453a;--line:rgba(255,255,255,.12);
-  --glass:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));
+  --glass:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 55%,rgba(255,255,255,.09));--hot:linear-gradient(135deg,#4d68ff,#8a55ff 60%,#a64dff);
   --edge:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.06),inset 1px 0 0 rgba(255,255,255,.08),inset -1px 0 0 rgba(255,255,255,.05)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{background:#06080c}
-body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;background:#06080c}
-body::before{content:'';position:fixed;inset:-20%;z-index:-1;pointer-events:none;
-  background:radial-gradient(42% 32% at 15% 10%,rgba(64,110,255,.75),transparent 70%),radial-gradient(40% 30% at 90% 32%,rgba(168,72,255,.6),transparent 70%),radial-gradient(44% 30% at 25% 70%,rgba(255,69,58,.45),transparent 70%),radial-gradient(42% 34% at 85% 92%,rgba(20,170,190,.5),transparent 70%);filter:blur(30px)}
+html{background:#0a0a1f}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;background:#0a0a1f}
+body::before{content:'';position:fixed;inset:-15%;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 28% at 12% 8%,#3d5afe 0%,transparent 70%),radial-gradient(36% 26% at 92% 22%,#b14cff 0%,transparent 70%),radial-gradient(40% 26% at 8% 52%,#ff2d78 0%,transparent 72%),radial-gradient(38% 28% at 95% 62%,#00c2d1 0%,transparent 70%),radial-gradient(44% 30% at 40% 98%,#ff9f0a 0%,transparent 72%);opacity:.75;filter:blur(24px) saturate(130%)}
 button,input{font-family:inherit;color:inherit}
 .wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));display:grid;gap:14px}
-.g{position:relative;background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border-radius:28px;box-shadow:var(--edge),0 24px 48px -24px rgba(0,0,0,.7)}
+.g{position:relative;background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border-radius:28px;box-shadow:var(--edge),0 24px 48px -24px rgba(0,0,0,.55)}
+.hero{background:linear-gradient(135deg,rgba(77,104,255,.55),rgba(177,76,255,.42) 55%,rgba(255,45,120,.38));}
+.hero .lbl,.hero .stats div{color:rgba(255,255,255,.78)}
+.hero .jr span{color:rgba(255,255,255,.8)}
+.hero .jobs{border-top-color:rgba(255,255,255,.22)}
 .card{padding:18px}
 .dayc{z-index:4}
 h1{font-size:32px;font-weight:700;line-height:1.05;margin:0;letter-spacing:-.02em}
@@ -54,6 +58,12 @@ h2{font-size:17px;font-weight:600;margin:0}
 .wk{margin-bottom:8px}.wk span{text-align:center;font-size:12px;color:var(--mute);font-weight:600}
 .d{position:relative;aspect-ratio:1/1.08;border:0;border-radius:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);font-size:15px;font-weight:600;line-height:1;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0}
 .d i{font-style:normal;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;background:var(--red);border-radius:7px;padding:2px 5px;line-height:1.1;box-shadow:0 2px 8px -2px rgba(255,69,58,.8),inset 0 1px 0 rgba(255,255,255,.35)}
+.d i.b1{background:#14b8c8;box-shadow:0 2px 8px -2px rgba(20,184,200,.9),inset 0 1px 0 rgba(255,255,255,.35)}
+.d i.b2{background:#3d6bff;box-shadow:0 2px 8px -2px rgba(61,107,255,.9),inset 0 1px 0 rgba(255,255,255,.35)}
+.d i.b3{background:#a64dff;box-shadow:0 2px 8px -2px rgba(166,77,255,.9),inset 0 1px 0 rgba(255,255,255,.35)}
+.d i.b4{background:#ff453a;box-shadow:0 2px 8px -2px rgba(255,69,58,.9),inset 0 1px 0 rgba(255,255,255,.35)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .d.we{color:var(--mute)}
 .d.today{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}
 .d.sel{background:rgba(255,255,255,.92);color:#0b0d12;box-shadow:0 6px 18px -6px rgba(255,255,255,.5)}
@@ -68,12 +78,12 @@ h2{font-size:17px;font-weight:600;margin:0}
 .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .chip,.sec,.tag{border:0;background:rgba(255,255,255,.09);box-shadow:var(--edge);cursor:pointer;white-space:nowrap}
 .chip{height:52px;border-radius:18px;font-size:16px;font-weight:600}
-.chip.on,.tag.on{background:linear-gradient(160deg,#ff6a5f,#ff3b30);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 20px -8px rgba(255,69,58,.9)}
+.chip.on,.tag.on{background:var(--hot);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 22px -8px rgba(110,90,255,.95)}
 .chip:active,.sec:active,.pri:active,.tag:active,.ib:active{transform:scale(.96)}
 .adj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .sec{height:46px;padding:0 12px;border-radius:16px;font-size:15px;font-weight:500}
 .sec:disabled{opacity:.35}
-.pri{height:54px;padding:0 16px;border:0;border-radius:18px;font-size:17px;font-weight:600;cursor:pointer;background:linear-gradient(160deg,#ff6a5f,#ff3b30);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px -10px rgba(255,69,58,.9)}
+.pri{height:54px;padding:0 16px;border:0;border-radius:18px;font-size:17px;font-weight:600;cursor:pointer;background:var(--hot);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 26px -10px rgba(110,90,255,.95)}
 .pri:disabled{opacity:.4}
 .place{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .tags{display:flex;gap:8px;flex-wrap:wrap}
@@ -176,7 +186,7 @@ function render(){
   let cells='';
   for(let i=0;i<off;i++)cells+='<span class="d pad"></span>';
   for(let g=1;g<=n;g++){const k=VM+'-'+p2(g),dow=(off+g-1)%7,v=D[k]?.m||0;
-    cells+=`<button class="d${dow>4?' we':''}${k===TODAY?' today':''}${(MULTI?MS.has(k):k===SEL)?' sel':''}${FLASH&&FLASH.has(k)?' flash':''}" data-day="${k}"${k>TODAY?' disabled':''} aria-label="${esc(dayLong(k))}${v?', '+fd(v):''}">${g}${v?`<i>${fc(v)}</i>`:''}</button>`}
+    cells+=`<button class="d${dow>4?' we':''}${k===TODAY?' today':''}${(MULTI?MS.has(k):k===SEL)?' sel':''}${FLASH&&FLASH.has(k)?' flash':''}" data-day="${k}"${k>TODAY?' disabled':''} aria-label="${esc(dayLong(k))}${v?', '+fd(v):''}">${g}${v?`<i class="${v<=60?'b1':v<=120?'b2':v<=180?'b3':'b4'}">${fc(v)}</i>`:''}</button>`}
   const TD=targets(),nd=TD.length,vals=TD.map(d=>D[d]?.m||0),mixed=nd>1&&vals.some(v=>v!==vals[0]);
   const cur=n&&!mixed?vals[0]:0,hasH=nd>0&&vals.every(v=>v>0),cj=curJob();
   const jobsMixed=hasH&&nd>1&&!cj&&TD.some(d=>(D[d].job||'').trim());
@@ -197,10 +207,10 @@ function render(){
   $('#app').innerHTML=`
   <header class="top"><h1>Straordinari</h1>
     <div class="mnav g"><button class="ib" data-mv="-1" aria-label="Mese precedente">‹</button><b>${esc(monthLbl(VM))}</b><button class="ib" data-mv="1"${VM>=TODAY.slice(0,7)?' disabled':''} aria-label="Mese successivo">›</button></div></header>
-  <section class="g card"><div class="lbl">Totale del mese</div><div class="big">${Math.floor(tot/60)}<small>h</small> ${p2(tot%60)}<small>min</small></div>
+  <section class="g card hero"><div class="lbl">Totale del mese</div><div class="big">${Math.floor(tot/60)}<small>h</small> ${p2(tot%60)}<small>min</small></div>
     <div class="stats"><div><strong>${fdec(tot)}</strong>decimali</div><div><strong>${ks.length}</strong>${ks.length===1?'giorno':'giorni'}</div></div>
     ${ks.some(k=>(D[k].job||'').trim())?`<div class="jobs">${byJob(ks).map(([j,m])=>`<div class="jr"><span>${esc(j)}</span><b>${fd(m)}</b></div>`).join('')}</div>`:''}</section>
-  <section class="g card"><div class="calh"><span class="lbl">${MULTI?'Tocca i giorni da segnare insieme':'Tocca un giorno per segnare le ore'}</span><button class="sec sm${MULTI?' on':''}" id="multi">${MULTI?'Fine':'Più giorni'}</button></div><div class="wk">${['L','M','M','G','V','S','D'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cal">${cells}</div></section>
+  <section class="g card"><div class="calh"><span class="lbl">${MULTI?'Tocca i giorni da segnare insieme':'Tocca un giorno per segnare le ore'}</span><button class="sec sm${MULTI?' on':''}" id="multi">${MULTI?'Fine':'Più giorni'}</button></div><div class="wk">${['L','M','M','G','V','S','D'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cal">${cells}</div><div class="legend"><span><i style="background:#14b8c8"></i>fino a 1 h</span><span><i style="background:#3d6bff"></i>fino a 2 h</span><span><i style="background:#a64dff"></i>fino a 3 h</span><span><i style="background:#ff453a"></i>oltre 3 h</span></div></section>
   ${dayCard}
   <section class="g card"><h2>Fine mese</h2>
     <div class="acts"><button class="pri" id="xlsx"${ks.length?'':' disabled'}>Excel del mese</button><button class="sec" id="copy"${ks.length?'':' disabled'}>Copia testo</button></div>
