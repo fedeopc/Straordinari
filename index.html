@@ -47,6 +47,10 @@ h2{font-size:17px;font-weight:600;margin:0}
 .jobs{display:grid;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .jr{display:flex;justify-content:space-between;gap:12px;font-size:15px}.jr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}.jr b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .wk,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.calh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sec.sm{height:38px;border-radius:999px;padding:0 14px;font-size:14px;font-weight:600}
+.sec.sm.on{background:rgba(255,255,255,.92);color:#0b0d12}
+.sel-days{margin:-6px 0 12px;font-size:14px}
 .wk{margin-bottom:8px}.wk span{text-align:center;font-size:12px;color:var(--mute);font-weight:600}
 .d{position:relative;aspect-ratio:1/1.08;border:0;border-radius:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);font-size:15px;font-weight:600;line-height:1;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0}
 .d i{font-style:normal;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;background:var(--red);border-radius:7px;padding:2px 5px;line-height:1.1;box-shadow:0 2px 8px -2px rgba(255,69,58,.8),inset 0 1px 0 rgba(255,255,255,.35)}
@@ -58,7 +62,7 @@ h2{font-size:17px;font-weight:600;margin:0}
 .d.flash{animation:flash .9s ease-out}
 @keyframes flash{0%{transform:scale(1.18);box-shadow:0 0 0 6px rgba(255,69,58,.5)}100%{transform:scale(1)}}
 .dayh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}
-.dayh h2{text-transform:capitalize}
+.dayh h2{}
 .dv{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dv.z{color:var(--mute);font-size:15px;font-weight:500}
 .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -73,6 +77,7 @@ h2{font-size:17px;font-weight:600;margin:0}
 .pri:disabled{opacity:.4}
 .place{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .tags{display:flex;gap:8px;flex-wrap:wrap}
+.plh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tag{min-height:40px;max-width:100%;padding:0 14px;border-radius:999px;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .combo{position:relative}
 input{font-size:16px;height:48px;border:0;border-radius:16px;padding:0 14px;background:rgba(0,0,0,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.1);width:100%}
@@ -137,26 +142,28 @@ const byJob=ks=>{const t=new Map();ks.forEach(k=>{const j=(D[k].job||'').trim()|
 const monthDays=()=>Object.keys(D).filter(k=>k.slice(0,7)===VM&&D[k].m>0).sort();
 let tt;
 function toast(msg,undo,ok){$('#tmsg').textContent=msg;$('#tok').hidden=!ok;const b=$('#tbtn');b.hidden=!undo;b.onclick=()=>{undo();$('#toast').hidden=true};$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true},undo?7000:2600)}
-function setDay(day,m){
-  const prev=D[day]?{...D[day]}:null;
-  m=Math.max(0,Math.min(24*60,m));
-  const old=D[day]||{};
-  if(m<=0)delete D[day];else D[day]={m,note:old.note||'',job:old.job||''};
+let MULTI=false,MS=new Set();
+const targets=()=>MULTI?[...MS].filter(d=>d.slice(0,7)===VM).sort():(SEL&&SEL.slice(0,7)===VM?[SEL]:[]);
+const daysLbl=ds=>ds.length===1?dayShort(ds[0]):ds.length+' giorni';
+const setMin=(d,m)=>{m=Math.max(0,Math.min(1440,m));const old=D[d]||{};if(m<=0)delete D[d];else D[d]={m,note:old.note||'',job:old.job||''}};
+function applyDays(days,fn,msg){
+  if(!days.length)return;
+  const snap=days.map(d=>[d,D[d]?{...D[d]}:null]),prevList=[...J];
+  days.forEach(fn);
   if(!persist())return;
-  FLASH=day;render();FLASH=null;
+  FLASH=new Set(days);render();FLASH=null;
   try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
-  return()=>{if(prev)D[day]=prev;else delete D[day];persist();render()};
+  toast(msg,()=>{snap.forEach(([d,v])=>{if(v)D[d]=v;else delete D[d]});J=prevList;persist();render()},true);
 }
-function setJob(day,j){
-  if(!D[day])return;
-  const prevJ=D[day].job||'',prevList=[...J];
-  D[day].job=j.trim().slice(0,60);remember(D[day].job);
-  if(!persist())return;render();
-  toast(D[day].job?'Luogo: '+D[day].job:'Luogo tolto',()=>{if(D[day])D[day].job=prevJ;J=prevList;persist();render()},true);
+function setJobs(days,j){
+  days=days.filter(d=>D[d]);j=j.trim().slice(0,60);
+  applyDays(days,d=>{D[d].job=j},j?'Luogo: '+j+(days.length>1?' ('+days.length+' giorni)':''):'Luogo tolto');
+  if(j){remember(j);persist()}
 }
+const curJob=()=>{const ds=targets().filter(d=>D[d]);if(!ds.length)return'';const j=(D[ds[0]].job||'').trim();return ds.every(d=>(D[d].job||'').trim()===j)?j:''};
 const CHEV='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function menuHTML(filter){
-  const cur=(D[SEL]?.job||'').trim(),f=(filter||'').trim().toLowerCase();
+  const cur=curJob(),f=(filter||'').trim().toLowerCase();
   const list=[...PRESET,...J].filter(j=>!f||j.toLowerCase().includes(f));
   if(!list.length)return`<div class="mempty">Nessun luogo salvato${f?' con questo nome':''}. Scrivilo e premi Invio: lo ritrovi qui.</div>`;
   return`<div class="mh">Usati in passato</div>`+list.map(j=>`<div class="mi"><button class="pick${cur&&same(cur,j)?' on':''}" data-pick="${esc(j)}">${esc(j)}</button>${PRESET.includes(j)?'':`<button class="forget" data-forget="${esc(j)}" aria-label="Togli ${esc(j)} dall'elenco">×</button>`}</div>`).join('');
@@ -169,28 +176,31 @@ function render(){
   let cells='';
   for(let i=0;i<off;i++)cells+='<span class="d pad"></span>';
   for(let g=1;g<=n;g++){const k=VM+'-'+p2(g),dow=(off+g-1)%7,v=D[k]?.m||0;
-    cells+=`<button class="d${dow>4?' we':''}${k===TODAY?' today':''}${k===SEL?' sel':''}${k===FLASH?' flash':''}" data-day="${k}"${k>TODAY?' disabled':''} aria-label="${esc(dayLong(k))}${v?', '+fd(v):''}">${g}${v?`<i>${fc(v)}</i>`:''}</button>`}
-  const cur=SEL&&D[SEL]?D[SEL].m:0,cj=(D[SEL]?.job||'').trim();
-  const quickPlaces=[...PRESET,...J.filter(j=>!PRESET.some(p=>same(p,j)))].slice(0,4);
-  if(cj&&!quickPlaces.some(q=>same(q,cj)))quickPlaces.splice(3,1,cj);
-  const dayCard=SEL&&SEL.slice(0,7)===VM?`<section class="g card dayc">
-      <div class="dayh"><h2>${SEL===TODAY?'Oggi, ':''}${esc(dayLong(SEL))}</h2><span class="dv${cur?'':' z'}">${cur?fd(cur):'Nessuno'}</span></div>
-      <div class="chips">${QUICK.map(q=>`<button class="chip${cur===q?' on':''}" data-set="${q}">${q<60?q+' min':String(q/60).replace('.',',')+' h'}</button>`).join('')}</div>
-      <div class="adj"><button class="sec" data-add="-15">− 15 min</button><button class="sec" data-add="15">+ 15 min</button><button class="sec" data-set="0"${cur?'':' disabled'}>Azzera</button></div>
-      ${cur?`<div class="place"><label class="lbl" for="job">Luogo o commessa</label>
-        <div class="tags">${quickPlaces.map(j=>`<button class="tag${cj&&same(cj,j)?' on':''}" data-pick="${esc(j)}">${esc(j)}</button>`).join('')}</div>
-        <div class="combo"><input id="job" maxlength="60" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="Scrivi o scegli dall'elenco" value="${esc(cj)}">
+    cells+=`<button class="d${dow>4?' we':''}${k===TODAY?' today':''}${(MULTI?MS.has(k):k===SEL)?' sel':''}${FLASH&&FLASH.has(k)?' flash':''}" data-day="${k}"${k>TODAY?' disabled':''} aria-label="${esc(dayLong(k))}${v?', '+fd(v):''}">${g}${v?`<i>${fc(v)}</i>`:''}</button>`}
+  const TD=targets(),nd=TD.length,vals=TD.map(d=>D[d]?.m||0),mixed=nd>1&&vals.some(v=>v!==vals[0]);
+  const cur=n&&!mixed?vals[0]:0,hasH=nd>0&&vals.every(v=>v>0),cj=curJob();
+  const jobsMixed=hasH&&nd>1&&!cj&&TD.some(d=>(D[d].job||'').trim());
+  const title=MULTI?(nd?nd+(nd===1?' giorno selezionato':' giorni selezionati'):'Più giorni'):(SEL===TODAY?'Oggi, '+dayLong(SEL):(x=>x.charAt(0).toUpperCase()+x.slice(1))(dayLong(SEL||TODAY)));
+  const sub=MULTI&&nd?TD.map(d=>Number(d.slice(8))).join(', ')+' '+parse(TD[0]).toLocaleDateString('it-IT',{month:'long'}):'';
+  const dayCard=nd?`<section class="g card dayc">
+      <div class="dayh"><h2>${esc(title)}</h2><span class="dv${cur||mixed?'':' z'}">${mixed?'Ore diverse':cur?fd(cur):'Nessuno'}</span></div>
+      ${sub?`<p class="hint sel-days">${esc(sub)}</p>`:''}
+      <div class="chips">${QUICK.map(q=>`<button class="chip${!mixed&&cur===q?' on':''}" data-set="${q}">${q<60?q+' min':String(q/60).replace('.',',')+' h'}</button>`).join('')}</div>
+      <div class="adj"><button class="sec" data-add="-15">− 15 min</button><button class="sec" data-add="15">+ 15 min</button><button class="sec" data-set="0"${vals.some(v=>v)?'':' disabled'}>Azzera</button></div>
+      ${hasH?`<div class="place"><div class="plh"><label class="lbl" for="job">Luogo o commessa${nd>1?' per tutti':''}</label>
+        <div class="tags">${PRESET.map(j=>`<button class="tag${cj&&same(cj,j)?' on':''}" data-pick="${esc(j)}">${esc(j)}</button>`).join('')}</div></div>
+        <div class="combo"><input id="job" maxlength="60" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="${jobsMixed?'Luoghi diversi':"Scrivi o scegli dall'elenco"}" value="${esc(cj)}">
           <button class="cbtn" id="cbtn" aria-label="Luoghi usati in passato" aria-expanded="false">${CHEV}</button>
           <div class="menu" id="menu" hidden></div></div>
-        <input id="note" maxlength="140" enterkeyhint="done" placeholder="Nota (facoltativa)" value="${esc(D[SEL].note||'')}"></div>`:''}
-    </section>`:`<section class="g card"><h2>Scegli un giorno</h2><p class="hint">Tocca un giorno nel calendario per segnare o correggere le ore.</p></section>`;
+        ${MULTI?'':`<input id="note" maxlength="140" enterkeyhint="done" placeholder="Nota (facoltativa)" value="${esc(D[SEL].note||'')}">`}</div>`:''}
+    </section>`:`<section class="g card"><h2>${MULTI?'Seleziona i giorni':'Scegli un giorno'}</h2><p class="hint">${MULTI?'Tocca nel calendario tutti i giorni con le stesse ore, poi scegli la durata: si salva su tutti insieme.':'Tocca un giorno nel calendario per segnare o correggere le ore.'}</p></section>`;
   $('#app').innerHTML=`
   <header class="top"><h1>Straordinari</h1>
     <div class="mnav g"><button class="ib" data-mv="-1" aria-label="Mese precedente">‹</button><b>${esc(monthLbl(VM))}</b><button class="ib" data-mv="1"${VM>=TODAY.slice(0,7)?' disabled':''} aria-label="Mese successivo">›</button></div></header>
   <section class="g card"><div class="lbl">Totale del mese</div><div class="big">${Math.floor(tot/60)}<small>h</small> ${p2(tot%60)}<small>min</small></div>
     <div class="stats"><div><strong>${fdec(tot)}</strong>decimali</div><div><strong>${ks.length}</strong>${ks.length===1?'giorno':'giorni'}</div></div>
     ${ks.some(k=>(D[k].job||'').trim())?`<div class="jobs">${byJob(ks).map(([j,m])=>`<div class="jr"><span>${esc(j)}</span><b>${fd(m)}</b></div>`).join('')}</div>`:''}</section>
-  <section class="g card"><div class="wk">${['L','M','M','G','V','S','D'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cal">${cells}</div></section>
+  <section class="g card"><div class="calh"><span class="lbl">${MULTI?'Tocca i giorni da segnare insieme':'Tocca un giorno per segnare le ore'}</span><button class="sec sm${MULTI?' on':''}" id="multi">${MULTI?'Fine':'Più giorni'}</button></div><div class="wk">${['L','M','M','G','V','S','D'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cal">${cells}</div></section>
   ${dayCard}
   <section class="g card"><h2>Fine mese</h2>
     <div class="acts"><button class="pri" id="xlsx"${ks.length?'':' disabled'}>Excel del mese</button><button class="sec" id="copy"${ks.length?'':' disabled'}>Copia testo</button></div>
@@ -253,13 +263,15 @@ document.addEventListener('pointerdown',ev=>{if(ev.target.closest('.menu,.cbtn')
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('button');if(!t||t.disabled)return;
   if(t.id==='cbtn'){const m=$('#menu');if(m.hidden)openMenu('');else closeMenu();return}
-  if(t.dataset.pick!=null&&SEL&&D[SEL]){const j=t.dataset.pick;closeMenu();const inp=$('#job');if(inp)inp.value=j;setJob(SEL,t.classList.contains('tag')&&same(D[SEL].job||'',j)?'':j);return}
+  if(t.dataset.pick!=null){const j=t.dataset.pick;closeMenu();const inp=$('#job');if(inp)inp.value=j;setJobs(targets(),t.classList.contains('tag')&&same(curJob(),j)?'':j);return}
+  if(t.id==='multi'){if(MULTI){const ds=targets();MULTI=false;if(ds.length)SEL=ds[ds.length-1];MS.clear()}else{MULTI=true;MS=new Set()}render();return}
   if(t.dataset.forget!=null){const j=t.dataset.forget,prev=[...J];J=J.filter(x=>!same(x,j));persist();openMenu($('#job')?.value||'');toast('"'+j+'" tolto dall\'elenco',()=>{J=prev;persist();render()});return}
-  if(t.dataset.day){SEL=t.dataset.day;render();return}
-  if(t.dataset.mv){const[y,m]=VM.split('-').map(Number),x=new Date(y,m-1+Number(t.dataset.mv),1);VM=x.getFullYear()+'-'+p2(x.getMonth()+1);SEL=VM===TODAY.slice(0,7)?TODAY:null;render();return}
-  if(t.dataset.set!=null&&SEL){const v=Number(t.dataset.set),day=SEL,was=D[day]?.m||0;const u=setDay(day,v);
-    if(u)toast(v?'Salvato · '+dayShort(day)+': '+fd(v):dayShort(day)+' azzerato'+(was?' ('+fd(was)+')':''),u,true);return}
-  if(t.dataset.add&&SEL){const day=SEL,v=(D[day]?.m||0)+Number(t.dataset.add);const u=setDay(day,v);if(u)toast((v>0?'Salvato · ':'')+dayShort(day)+': '+(v>0?fd(v):'azzerato'),u,true);return}
+  if(t.dataset.day){const k=t.dataset.day;if(MULTI){MS.has(k)?MS.delete(k):MS.add(k)}else SEL=k;render();return}
+  if(t.dataset.mv){const[y,m]=VM.split('-').map(Number),x=new Date(y,m-1+Number(t.dataset.mv),1);VM=x.getFullYear()+'-'+p2(x.getMonth()+1);SEL=VM===TODAY.slice(0,7)?TODAY:null;MS.clear();render();return}
+  if(t.dataset.set!=null){const v=Number(t.dataset.set),ds=targets();
+    applyDays(ds,d=>setMin(d,v),v?'Salvato · '+daysLbl(ds)+': '+fd(v):daysLbl(ds)+(ds.length>1?' azzerati':' azzerato'));return}
+  if(t.dataset.add){const a=Number(t.dataset.add),ds=targets();
+    applyDays(ds,d=>setMin(d,(D[d]?.m||0)+a),ds.length===1?((D[ds[0]]?.m||0)+a>0?'Salvato · '+daysLbl(ds)+': '+fd(Math.min(1440,(D[ds[0]]?.m||0)+a)):daysLbl(ds)+' azzerato'):'Salvato · '+daysLbl(ds)+' '+(a>0?'+':'−')+' 15 min');return}
   if(t.id==='xlsx'){shareFile(monthXlsx(),'Straordinari '+monthLbl(VM)+'.xlsx');return}
   if(t.id==='copy'){const s=summary();try{navigator.clipboard.writeText(s).then(()=>toast('Riepilogo copiato'),()=>toast('Copia non riuscita'))}catch(e){toast('Copia non riuscita')}return}
   if(t.id==='bsave'){shareFile(new Blob([JSON.stringify({app:'straordinari',ver:1,saved:new Date().toISOString(),days:D,jobs:J},null,1)],{type:'application/json'}),'straordinari-backup-'+TODAY+'.json');return}
@@ -269,7 +281,7 @@ document.addEventListener('focusin',ev=>{if(ev.target.id==='job')openMenu(ev.tar
 document.addEventListener('input',ev=>{if(ev.target.id==='job')openMenu(ev.target.value)});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='job'||ev.target.id==='note')){ev.preventDefault();ev.target.blur()}if(ev.key==='Escape')closeMenu()});
 document.addEventListener('change',ev=>{
-  if(ev.target.id==='job'&&ev.target.isConnected&&SEL&&D[SEL]){const v=ev.target.value.trim();if(v!==(D[SEL].job||''))setJob(SEL,v);else closeMenu()}
+  if(ev.target.id==='job'&&ev.target.isConnected){const v=ev.target.value.trim();if(v&&v!==curJob()||(!v&&curJob()))setJobs(targets(),v);else closeMenu()}
   if(ev.target.id==='note'&&SEL&&D[SEL]){D[SEL].note=ev.target.value.trim().slice(0,140);persist();toast('Nota salvata',null,true)}
   if(ev.target.id==='restore'){const f=ev.target.files[0];ev.target.value='';if(!f)return;
     f.text().then(txt=>{const j=JSON.parse(txt);if(!j||typeof j.days!=='object')throw 0;
