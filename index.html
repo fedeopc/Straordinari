@@ -69,6 +69,15 @@ h2{font-size:17px;font-weight:600;margin:0}
 .dimg{width:92px;height:122px;object-fit:cover;border-radius:12px}
 .dform{display:grid;gap:8px}.dform input{margin-top:0}.dform .tag{min-height:34px;font-size:13px;padding:0 10px}.dform .bk{margin-top:0}
 .mt8{margin-top:8px}
+.fmt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+.seg{display:flex;padding:3px;border-radius:999px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.seg button{border:0;background:none;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer}
+.seg button.on{background:rgba(255,255,255,.92);color:#0b0d12}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.three .sec{padding:0 6px}
+.gal{display:flex;align-items:center;gap:10px;min-height:40px;border:0;background:none;padding:0;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+.gal small{color:var(--mute);font-size:12px}
+.gal .ck{flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:13px;font-weight:800;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+.gal.on .ck{background:var(--hot);box-shadow:none}
 .viewer{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:center;padding:calc(56px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom))}
 .viewer[hidden]{display:none}.viewer img{max-width:100%;max-height:100%;border-radius:12px}
 .vclose{position:absolute;top:calc(10px + env(safe-area-inset-top));right:14px}
@@ -155,11 +164,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const KEY='straordinari.v1';
 const QUICK=[30,60,90,120,150,180,210,240];
 const PRESET=['Ufficio'];
-let D={},J=[],X=[],BK=null,FIRST=null;
-try{const raw=JSON.parse(localStorage.getItem(KEY)||'{}');if(raw&&typeof raw.days==='object')D=raw.days;if(raw){BK=raw.bk||null;FIRST=raw.first||null;if(Array.isArray(raw.exp))X=raw.exp.filter(e=>e&&e.id&&/^\d{4}-\d{2}-\d{2}$/.test(e.date))}if(raw&&Array.isArray(raw.jobs))J=raw.jobs.filter(x=>typeof x==='string'&&x.trim()&&!['ufficio'].includes(x.trim().toLowerCase()))}catch(e){}
+let D={},J=[],X=[],BK=null,FIRST=null,FMT='pdf',GAL=true;
+try{const raw=JSON.parse(localStorage.getItem(KEY)||'{}');if(raw&&typeof raw.days==='object')D=raw.days;if(raw){BK=raw.bk||null;FIRST=raw.first||null;if(['pdf','xlsx','both'].includes(raw.fmt))FMT=raw.fmt;if(typeof raw.gal==='boolean')GAL=raw.gal;if(Array.isArray(raw.exp))X=raw.exp.filter(e=>e&&e.id&&/^\d{4}-\d{2}-\d{2}$/.test(e.date))}if(raw&&Array.isArray(raw.jobs))J=raw.jobs.filter(x=>typeof x==='string'&&x.trim()&&!['ufficio'].includes(x.trim().toLowerCase()))}catch(e){}
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 if(!J.length){Object.keys(D).sort().reverse().forEach(k=>{const j=(D[k].job||'').trim();if(j&&!J.some(x=>same(x,j))&&!PRESET.some(x=>same(x,j)))J.push(j)})}
-const persist=()=>{if(!FIRST&&(Object.keys(D).length||X.length))FIRST=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify({ver:1,days:D,jobs:J,exp:X,bk:BK,first:FIRST}));return true}catch(e){toast('Impossibile salvare sul telefono');return false}};
+const persist=()=>{if(!FIRST&&(Object.keys(D).length||X.length))FIRST=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify({ver:1,days:D,jobs:J,exp:X,bk:BK,first:FIRST,fmt:FMT,gal:GAL}));return true}catch(e){toast('Impossibile salvare sul telefono');return false}};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const remember=j=>{j=j.trim();if(!j||PRESET.some(x=>same(x,j)))return;J=[j,...J.filter(x=>!same(x,j))].slice(0,60)};
 const dISO=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -237,54 +246,43 @@ function speseHTML(){
         <div class="tags">${CATS.map(c=>`<button class="tag${DRAFT.cat===c?' on':''}" data-cat="${c}">${c}</button>`).join('')}</div>
         <input id="amt" inputmode="decimal" enterkeyhint="done" placeholder="Importo €" value="${esc(DRAFT.amt)}">
         <input id="xnote" maxlength="80" enterkeyhint="done" placeholder="Nota (facoltativa)" value="${esc(DRAFT.note)}">
+        <button class="gal${GAL?' on':''}" id="galtog" aria-pressed="${GAL}"><span class="ck">${GAL?'✓':''}</span><span>Salva la foto anche in Galleria</span></button>
         <div class="bk"><button class="sec" id="xcancel">Annulla</button><button class="pri" id="xsave">Salva</button></div></div></div>`
       :`<button class="sec addx" id="xadd"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5h3l1.5-2h5L14 6.5h3v9H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="11" r="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Aggiungi ricevuta</button>`}
   </div>`;
 }
 async function photoBytes(id){const b=await idb.get(id);return b?new Uint8Array(await b.arrayBuffer()):null}
-/* PDF "Nota spese": scritto a mano, così funziona anche offline */
-async function notaSpesePdf(){
-  const es=monthExp(),W=595.28,H=841.89,M=42;
-  const enc=s=>{let o='';for(const ch of String(s)){let c=ch.codePointAt(0);if(c===0x20AC)c=0x80;else if(c===0x2013)c=0x96;else if(c===0x2014)c=0x97;else if(c===0x2019)c=0x92;else if(c===0x201C)c=0x93;else if(c===0x201D)c=0x94;else if(c>255||c<32)c=63;o+=(c===40||c===41||c===92?'\\':'')+String.fromCharCode(c)}return'('+o+')'};
-  const cut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
-  const wid=(s,sz)=>{let w=0;for(const ch of String(s))w+=('0123456789€'.includes(ch)?.556:' ,.'.includes(ch)?.278:.56);return w*sz};
-  const T=(x,y,s,sz,b)=>'BT /'+(b?'F2':'F1')+' '+sz+' Tf '+x.toFixed(2)+' '+y.toFixed(2)+' Td '+enc(s)+' Tj ET\n';
-  const R=(xr,y,s,sz,b)=>T(xr-wid(s,sz),y,s,sz,b);
-  const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0),sum=es.reduce((s,e)=>s+e.c,0);
-  const dfmt=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
-  const pages=[];
-  // pagine di riepilogo
-  let c='',y=H-M-20,first=true;
-  const head=()=>{c+=T(M,y,'Nota spese',22,true);y-=22;c+=T(M,y,monthLbl(VM),13);y-=16;
-    if(first){c+=T(M,y,'Straordinari del mese: '+fd(tot)+' ('+fdec(tot)+') in '+ks.length+(ks.length===1?' giorno':' giorni'),10);y-=14}
-    y-=16;c+='0.35 g\n'+T(M,y,'Data',10,true)+T(M+72,y,'Categoria',10,true)+T(M+160,y,'Luogo / nota',10,true)+R(W-M,y,'Importo',10,true)+'0 g\n';
-    y-=7;c+='0.75 G 0.6 w '+M+' '+y.toFixed(2)+' m '+(W-M)+' '+y.toFixed(2)+' l S\n';y-=15};
+/* PDF scritti a mano (nessuna libreria esterna), così funzionano anche offline */
+const PW=595.28,PH=841.89,PM=42;
+const pEnc=s=>{let o='';for(const ch of String(s)){let c=ch.codePointAt(0);if(c===0x20AC)c=0x80;else if(c===0x2013)c=0x96;else if(c===0x2014)c=0x97;else if(c===0x2019)c=0x92;else if(c===0x201C)c=0x93;else if(c===0x201D)c=0x94;else if(c===0x2026)c=0x85;else if(c>255||c<32)c=63;o+=(c===40||c===41||c===92?'\\':'')+String.fromCharCode(c)}return'('+o+')'};
+const pCut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
+const pWid=(s,sz)=>{let w=0;for(const ch of String(s))w+=('0123456789€'.includes(ch)?.556:' ,.:'.includes(ch)?.278:.56);return w*sz};
+const pT=(x,y,s,sz,b)=>'BT /'+(b?'F2':'F1')+' '+sz+' Tf '+x.toFixed(2)+' '+y.toFixed(2)+' Td '+pEnc(s)+' Tj ET\n';
+const pR=(xr,y,s,sz,b)=>pT(xr-pWid(s,sz),y,s,sz,b);
+const pLine=y=>'0.75 G 0.6 w '+PM+' '+y.toFixed(2)+' m '+(PW-PM)+' '+y.toFixed(2)+' l S\n';
+const dfmt=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+// tabella su più pagine: cols=[[x,'l'|'r',titolo],...], rows=[[testi...]], foot=funzione che aggiunge il fondo
+function pTable(title,subLines,cols,rows,foot){
+  const pages=[];let c='',y=0,first=true;
+  const head=()=>{y=PH-PM-20;c+=pT(PM,y,title,22,true);y-=22;c+=pT(PM,y,monthLbl(VM),13);y-=16;
+    if(first)subLines.forEach(l=>{c+=pT(PM,y,l,10);y-=14});
+    y-=16;c+='0.35 g\n'+cols.map(([x,al,t])=>al==='r'?pR(x,y,t,10,true):pT(x,y,t,10,true)).join('')+'0 g\n';y-=7;c+=pLine(y);y-=15};
   head();
-  es.forEach((e,i)=>{if(y<M+60){pages.push({c});c='';y=H-M-20;first=false;head()}
-    const luogo=[(D[e.date]?.job||'').trim(),e.note].filter(Boolean).join(' · ');
-    c+=T(M,y,dfmt(e.date),10)+T(M+72,y,e.cat,10)+T(M+160,y,cut(luogo,48),10)+R(W-M,y,feur(e.c),10);y-=17});
-  y-=2;c+='0.75 G 0.6 w '+M+' '+(y+10).toFixed(2)+' m '+(W-M)+' '+(y+10).toFixed(2)+' l S\n';
-  c+=T(M,y-6,'Totale spese ('+es.length+(es.length===1?' ricevuta':' ricevute')+')',11,true)+R(W-M,y-6,feur(sum),11,true);
-  c+='0.45 g\n'+T(M,M,'Le foto delle ricevute sono nelle pagine seguenti, in ordine di data.',9)+'0 g\n';
-  pages.push({c});
-  // una ricevuta per pagina
-  for(let i=0;i<es.length;i++){const e=es[i],img=await photoBytes(e.id);
-    let pc=T(M,H-M-12,'Ricevuta '+(i+1)+' di '+es.length+'  —  '+dfmt(e.date)+'  ·  '+e.cat+'  ·  '+feur(e.c),12,true);
-    const luogo=[(D[e.date]?.job||'').trim(),e.note].filter(Boolean).join(' · ');if(luogo)pc+='0.35 g\n'+T(M,H-M-28,cut(luogo,90),10)+'0 g\n';
-    if(img&&e.w&&e.h){const bw=W-2*M,bh=H-2*M-48,s=Math.min(bw/e.w,bh/e.h),dw=e.w*s,dh=e.h*s,x=M+(bw-dw)/2,yy=H-M-48-dh;
-      pc+='q '+dw.toFixed(2)+' 0 0 '+dh.toFixed(2)+' '+x.toFixed(2)+' '+yy.toFixed(2)+' cm /Im1 Do Q\n'}
-    else pc+=T(M,H/2,'Foto non disponibile',12);
-    pages.push({c:pc,img:img&&e.w&&e.h?{bytes:img,w:e.w,h:e.h}:null})}
-  // assemblaggio
+  rows.forEach(r=>{if(y<PM+70){pages.push({c});c='';first=false;head()}
+    c+=cols.map(([x,al],i)=>al==='r'?pR(x,y,r[i],10):pT(x,y,r[i],10)).join('');y-=17});
+  y-=2;c+=pLine(y+10);
+  const f=foot(y-6);if(f.need&&y-6-f.need<PM){pages.push({c});c='';first=false;y=PH-PM-20;c+=f.draw(y)}else c+=f.draw(y-6);
+  pages.push({c});return pages;
+}
+function pBuild(pages){
   const bin=s=>Uint8Array.from(s,ch=>ch.charCodeAt(0)&255);
-  const objs=[];const add=parts=>{objs.push(parts);return objs.length};
-  add(null);add(null);
+  const objs=[null,null];const add=parts=>{objs.push(parts);return objs.length};
   const F1=add([bin('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')]);
   const F2=add([bin('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')]);
   const kids=[];
   for(const pg of pages){const cs=bin(pg.c);const cn=add([bin('<< /Length '+cs.length+' >>\nstream\n'),cs,bin('\nendstream')]);let xo='';
     if(pg.img){const im=add([bin('<< /Type /XObject /Subtype /Image /Width '+pg.img.w+' /Height '+pg.img.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+pg.img.bytes.length+' >>\nstream\n'),pg.img.bytes,bin('\nendstream')]);xo=' /XObject << /Im1 '+im+' 0 R >>'}
-    kids.push(add([bin('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 '+F1+' 0 R /F2 '+F2+' 0 R >>'+xo+' >> /Contents '+cn+' 0 R >>')]))}
+    kids.push(add([bin('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /Font << /F1 '+F1+' 0 R /F2 '+F2+' 0 R >>'+xo+' >> /Contents '+cn+' 0 R >>')]))}
   objs[0]=[bin('<< /Type /Catalog /Pages 2 0 R >>')];
   objs[1]=[bin('<< /Type /Pages /Kids ['+kids.map(k=>k+' 0 R').join(' ')+'] /Count '+kids.length+' >>')];
   const out=[bin('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')];let off=out[0].length;const xref=[];
@@ -292,6 +290,38 @@ async function notaSpesePdf(){
   let x='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';xref.forEach(o=>{x+=String(o).padStart(10,'0')+' 00000 n \n'});
   x+='trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+off+'\n%%EOF\n';out.push(bin(x));
   return new Blob(out,{type:'application/pdf'});
+}
+/* Riepilogo straordinari */
+function orePdf(){
+  const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0),es=monthExp(),sum=es.reduce((s,e)=>s+e.c,0);
+  const wd=d=>{const s=parse(d).toLocaleDateString('it-IT',{weekday:'long'});return s.charAt(0).toUpperCase()+s.slice(1)};
+  const R=PW-PM;
+  const rows=ks.map(k=>[dfmt(k),wd(k),pCut([(D[k].job||'').trim(),D[k].note].filter(Boolean).join(' · '),46),fd(D[k].m),(D[k].m/60).toFixed(2).replace('.',',')]);
+  const jobs=ks.some(k=>(D[k].job||'').trim())?byJob(ks):[];
+  const pages=pTable('Riepilogo straordinari',[ks.length+(ks.length===1?' giorno':' giorni')+' con straordinari'],
+    [[PM,'l','Data'],[PM+72,'l','Giorno'],[PM+150,'l','Luogo / nota'],[R-70,'r','Ore'],[R,'r','Decimali']],rows,
+    y0=>({need:60+jobs.length*16+(es.length?30:0),draw:y=>{let c=pT(PM,y,'Totale',12,true)+pR(R-70,y,fd(tot),12,true)+pR(R,y,fdec(tot).replace(' h',''),12,true);y-=30;
+      if(jobs.length){c+='0.35 g\n'+pT(PM,y,'Ore per luogo',10,true)+'0 g\n';y-=16;jobs.forEach(([j,m])=>{c+=pT(PM,y,pCut(j,60),10)+pR(R-70,y,fd(m),10)+pR(R,y,(m/60).toFixed(2).replace('.',','),10);y-=16});y-=14}
+      if(es.length)c+='0.35 g\n'+pT(PM,y,'Spese del mese: '+feur(sum)+' ('+es.length+(es.length===1?' ricevuta':' ricevute')+'), dettaglio nella nota spese allegata.',10)+'0 g\n';
+      return c}}));
+  return pBuild(pages);
+}
+/* Nota spese con le foto delle ricevute */
+async function notaSpesePdf(){
+  const es=monthExp(),ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0),sum=es.reduce((s,e)=>s+e.c,0),R=PW-PM;
+  const luogo=e=>[(D[e.date]?.job||'').trim(),e.note].filter(Boolean).join(' · ');
+  const pages=pTable('Nota spese',['Straordinari del mese: '+fd(tot)+' ('+fdec(tot)+') in '+ks.length+(ks.length===1?' giorno':' giorni')],
+    [[PM,'l','Data'],[PM+72,'l','Categoria'],[PM+160,'l','Luogo / nota'],[R,'r','Importo']],
+    es.map(e=>[dfmt(e.date),e.cat,pCut(luogo(e),48),feur(e.c)]),
+    ()=>({need:40,draw:y=>pT(PM,y,'Totale spese ('+es.length+(es.length===1?' ricevuta':' ricevute')+')',11,true)+pR(R,y,feur(sum),11,true)+'0.45 g\n'+pT(PM,y-24,'Le foto delle ricevute sono nelle pagine seguenti, in ordine di data.',9)+'0 g\n'}));
+  for(let i=0;i<es.length;i++){const e=es[i],img=await photoBytes(e.id);
+    let pc=pT(PM,PH-PM-12,'Ricevuta '+(i+1)+' di '+es.length+'  —  '+dfmt(e.date)+'  ·  '+e.cat+'  ·  '+feur(e.c),12,true);
+    if(luogo(e))pc+='0.35 g\n'+pT(PM,PH-PM-28,pCut(luogo(e),90),10)+'0 g\n';
+    const ok=img&&e.w&&e.h;
+    if(ok){const bw=PW-2*PM,bh=PH-2*PM-48,s=Math.min(bw/e.w,bh/e.h),dw=e.w*s,dh=e.h*s,x=PM+(bw-dw)/2,yy=PH-PM-48-dh;pc+='q '+dw.toFixed(2)+' 0 0 '+dh.toFixed(2)+' '+x.toFixed(2)+' '+yy.toFixed(2)+' cm /Im1 Do Q\n'}
+    else pc+=pT(PM,PH/2,'Foto non disponibile',12);
+    pages.push({c:pc,img:ok?{bytes:img,w:e.w,h:e.h}:null})}
+  return pBuild(pages);
 }
 function render(){
   const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0),ME=monthExp();
@@ -329,8 +359,9 @@ function render(){
   ${dayCard}
   <section class="g card"><h2>Fine mese</h2>
     <div class="acts"><button class="pri" id="mail"${ks.length||ME.length?'':' disabled'}>Prepara mail</button><button class="sec" id="copy"${ks.length||ME.length?'':' disabled'}>Copia testo</button></div>
-    <div class="bk mt8"><button class="sec" id="xlsx"${ks.length||ME.length?'':' disabled'}>Solo Excel</button><button class="sec" id="pdf"${ME.length?'':' disabled'}>Solo PDF spese</button></div>
-    <p class="note">"Prepara mail" apre Condividi con l'Excel delle ore${ME.length?' e il PDF con le '+ME.length+(ME.length===1?' ricevuta':' ricevute'):''} già allegati: scegli Mail.</p>
+    <div class="fmt"><span class="lbl">Ore nella mail</span><div class="seg">${[['pdf','PDF'],['xlsx','Excel'],['both','Entrambi']].map(([k,l])=>`<button class="${FMT===k?'on':''}" data-fmt="${k}">${l}</button>`).join('')}</div></div>
+    <div class="three"><button class="sec" id="opdf"${ks.length?'':' disabled'}>PDF ore</button><button class="sec" id="xlsx"${ks.length||ME.length?'':' disabled'}>Excel</button><button class="sec" id="pdf"${ME.length?'':' disabled'}>PDF spese</button></div>
+    <p class="note">"Prepara mail" apre Condividi con ${FMT==='pdf'?'il PDF delle ore':FMT==='xlsx'?"l'Excel delle ore":"il PDF e l'Excel delle ore"}${ME.length?' e la nota spese con le '+ME.length+(ME.length===1?' ricevuta':' ricevute'):''} già allegati: scegli Mail.</p>
     <details><summary>Backup dei dati</summary>
       <div class="bk"><button class="sec" id="bsave">Salva backup</button><button class="sec" id="bload">Ripristina</button></div>
       <p class="note">${esc(bkAgo())}. I dati stanno solo su questo telefono: dopo l'Excel di fine mese l'app ti propone il backup, salvalo su iCloud Drive.</p></details>
@@ -412,14 +443,21 @@ document.addEventListener('click',ev=>{
     applyDays(ds,d=>setMin(d,v),v?'Salvato · '+daysLbl(ds)+': '+fd(v):daysLbl(ds)+(ds.length>1?' azzerati':' azzerato'));return}
   if(t.dataset.add){const a=Number(t.dataset.add),ds=targets();
     applyDays(ds,d=>setMin(d,(D[d]?.m||0)+a),ds.length===1?((D[ds[0]]?.m||0)+a>0?'Salvato · '+daysLbl(ds)+': '+fd(Math.min(1440,(D[ds[0]]?.m||0)+a)):daysLbl(ds)+' azzerato'):'Salvato · '+daysLbl(ds)+' '+(a>0?'+':'−')+' 15 min');return}
-  if(t.id==='mail'){(async()=>{const list=[[monthXlsx(),'Straordinari '+monthLbl(VM)+'.xlsx']];if(monthExp().length){toast('Preparo il PDF…');list.push([await notaSpesePdf(),'Nota spese '+monthLbl(VM)+'.pdf'])}
+  if(t.id==='mail'){(async()=>{const nm=monthLbl(VM),list=[],hasH=monthDays().length;
+    if(hasH&&FMT!=='xlsx')list.push([orePdf(),'Straordinari '+nm+'.pdf']);
+    if(FMT!=='pdf'||!hasH)list.push([monthXlsx(),'Straordinari '+nm+'.xlsx']);
+    if(monthExp().length){toast('Preparo la nota spese…');list.push([await notaSpesePdf(),'Nota spese '+nm+'.pdf'])}
     const ok=await shareFiles(list);if(ok)toast('File pronti. Salvi anche il backup?',saveBackup,true,'Salva backup',12000)})();return}
+  if(t.id==='opdf'){shareFile(orePdf(),'Straordinari '+monthLbl(VM)+'.pdf').then(ok=>{if(ok)toast('PDF pronto',null,true)});return}
+  if(t.dataset.fmt){FMT=t.dataset.fmt;persist();render();return}
   if(t.id==='xlsx'){shareFile(monthXlsx(),'Straordinari '+monthLbl(VM)+'.xlsx').then(ok=>{if(ok)toast('Excel pronto. Salvi anche il backup?',saveBackup,true,'Salva backup',12000)});return}
   if(t.id==='pdf'){(async()=>{toast('Preparo il PDF…');const ok=await shareFile(await notaSpesePdf(),'Nota spese '+monthLbl(VM)+'.pdf');if(ok)toast('PDF pronto',null,true)})();return}
   if(t.id==='xadd'){$('#xfile').click();return}
   if(t.id==='xcancel'){if(DRAFT)URL.revokeObjectURL(DRAFT.url);DRAFT=null;render();return}
   if(t.dataset.cat){if(DRAFT){DRAFT.cat=t.dataset.cat;document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('on',b.dataset.cat===DRAFT.cat))}return}
+  if(t.id==='galtog'){GAL=!GAL;persist();render();return}
   if(t.id==='xsave'&&DRAFT&&SEL){const c=parseEur($('#amt').value);if(!c){toast("Scrivi l'importo, per esempio 4,50");$('#amt').focus();return}
+    if(GAL&&DRAFT.orig){try{const fl=[new File([DRAFT.orig],'ricevuta-'+SEL+'.jpg',{type:DRAFT.orig.type||'image/jpeg'})];if(navigator.canShare&&navigator.canShare({files:fl}))navigator.share({files:fl}).catch(()=>{})}catch(e){}}
     const d=DRAFT,day=SEL,id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     idb.put(id,d.blob).then(()=>{const e={id,date:day,cat:d.cat,c,note:($('#xnote')?.value||d.note).trim().slice(0,80),w:d.w,h:d.h};X.push(e);TH.set(id,d.url);DRAFT=null;
       if(!persist())return;FLASH=new Set([day]);render();FLASH=null;toast('Spesa salvata · '+e.cat+' '+feur(c),()=>{X=X.filter(x=>x.id!==id);persist();render()},true)})
@@ -439,7 +477,7 @@ document.addEventListener('change',ev=>{
   if(ev.target.id==='job'&&ev.target.isConnected){const v=ev.target.value.trim();if(v&&v!==curJob()||(!v&&curJob()))setJobs(targets(),v);else closeMenu()}
   if(ev.target.id==='note'&&SEL&&D[SEL]){D[SEL].note=ev.target.value.trim().slice(0,140);persist();toast('Nota salvata',null,true)}
   if(ev.target.id==='xfile'){const f=ev.target.files[0];ev.target.value='';if(!f)return;toast('Preparo la foto…');
-    shrink(f).then(r=>{if(DRAFT)URL.revokeObjectURL(DRAFT.url);DRAFT={...r,url:URL.createObjectURL(r.blob),cat:DRAFT?.cat||'Parcheggio',amt:DRAFT?.amt||'',note:DRAFT?.note||''};$('#toast').hidden=true;render();setTimeout(()=>{const a=$('#amt');if(a){a.scrollIntoView({block:'center',behavior:'smooth'})}},60)})
+    shrink(f).then(r=>{if(DRAFT)URL.revokeObjectURL(DRAFT.url);DRAFT={...r,orig:f,cam:/^image\.(jpe?g|heic)$/i.test(f.name||'')&&Date.now()-(f.lastModified||0)<120000,url:URL.createObjectURL(r.blob),cat:DRAFT?.cat||'Parcheggio',amt:DRAFT?.amt||'',note:DRAFT?.note||''};$('#toast').hidden=true;render();setTimeout(()=>{const a=$('#amt');if(a){a.scrollIntoView({block:'center',behavior:'smooth'})}},60)})
     .catch(()=>toast('Non riesco ad aprire questa foto'));return}
   if(ev.target.id==='restore'){const f=ev.target.files[0];ev.target.value='';if(!f)return;
     f.text().then(txt=>{const j=JSON.parse(txt);if(!j||typeof j.days!=='object')throw 0;
