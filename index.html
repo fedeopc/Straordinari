@@ -82,6 +82,17 @@ h2{font-size:17px;font-weight:600;margin:0}
 .viewer[hidden]{display:none}.viewer img{max-width:100%;max-height:100%;border-radius:12px}
 .vclose{position:absolute;top:calc(10px + env(safe-area-inset-top));right:14px}
 @media(max-width:360px){.draft{grid-template-columns:minmax(0,1fr)}.dimg{width:100%;height:160px}}
+.trp{position:absolute;top:3px;left:4px;display:flex;gap:1px}
+.trp em,.tt em,.legend em{display:inline-grid;width:10px;height:10px}.trp svg,.tt svg,.legend svg{width:100%;height:100%}
+.tk{color:#5ee0c0}.tp{color:#a9b8ff}.d.sel .tk{color:#0a8f72}.d.sel .tp{color:#4b5bd0}
+.legend em.lg{width:11px;height:11px}
+.trip{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.tbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tt{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px;border:0;border-radius:18px;background:rgba(255,255,255,.09);box-shadow:var(--edge);cursor:pointer;text-align:left}
+.tt em{width:18px;height:18px;flex:none}.tt span{display:grid;line-height:1.2;font-size:15px;font-weight:600}.tt small{font-size:12px;font-weight:500;color:var(--mute)}
+.tt.on{background:var(--hot);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 22px -8px rgba(110,90,255,.95)}.tt.on em,.tt.on small{color:#fff}
+.amts{display:grid;gap:8px;margin-top:8px}.amts label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+.eurin{display:flex;align-items:center;gap:6px;color:var(--mute)}.eurin input{width:110px;margin:0;text-align:right}
 .calh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .sec.sm{height:38px;border-radius:999px;padding:0 14px;font-size:14px;font-weight:600}
 .sec.sm.on{background:rgba(255,255,255,.92);color:#0b0d12}
@@ -164,11 +175,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const KEY='straordinari.v1';
 const QUICK=[30,60,90,120,150,180,210,240];
 const PRESET=['Ufficio'];
-let D={},J=[],X=[],BK=null,FIRST=null,FMT='pdf',GAL=true;
-try{const raw=JSON.parse(localStorage.getItem(KEY)||'{}');if(raw&&typeof raw.days==='object')D=raw.days;if(raw){BK=raw.bk||null;FIRST=raw.first||null;if(['pdf','xlsx','both'].includes(raw.fmt))FMT=raw.fmt;if(typeof raw.gal==='boolean')GAL=raw.gal;if(Array.isArray(raw.exp))X=raw.exp.filter(e=>e&&e.id&&/^\d{4}-\d{2}-\d{2}$/.test(e.date))}if(raw&&Array.isArray(raw.jobs))J=raw.jobs.filter(x=>typeof x==='string'&&x.trim()&&!['ufficio'].includes(x.trim().toLowerCase()))}catch(e){}
+let D={},J=[],X=[],T={},AMT={k:1500,p:0},BK=null,FIRST=null,FMT='pdf',GAL=true;
+try{const raw=JSON.parse(localStorage.getItem(KEY)||'{}');if(raw&&typeof raw.days==='object')D=raw.days;if(raw){BK=raw.bk||null;FIRST=raw.first||null;if(['pdf','xlsx','both'].includes(raw.fmt))FMT=raw.fmt;if(typeof raw.gal==='boolean')GAL=raw.gal;if(raw.trips&&typeof raw.trips==='object')T=raw.trips;if(raw.amt&&typeof raw.amt==='object')AMT={k:Math.max(0,Math.round(Number(raw.amt.k)||0)),p:Math.max(0,Math.round(Number(raw.amt.p)||0))};if(Array.isArray(raw.exp))X=raw.exp.filter(e=>e&&e.id&&/^\d{4}-\d{2}-\d{2}$/.test(e.date))}if(raw&&Array.isArray(raw.jobs))J=raw.jobs.filter(x=>typeof x==='string'&&x.trim()&&!['ufficio'].includes(x.trim().toLowerCase()))}catch(e){}
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 if(!J.length){Object.keys(D).sort().reverse().forEach(k=>{const j=(D[k].job||'').trim();if(j&&!J.some(x=>same(x,j))&&!PRESET.some(x=>same(x,j)))J.push(j)})}
-const persist=()=>{if(!FIRST&&(Object.keys(D).length||X.length))FIRST=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify({ver:1,days:D,jobs:J,exp:X,bk:BK,first:FIRST,fmt:FMT,gal:GAL}));return true}catch(e){toast('Impossibile salvare sul telefono');return false}};
+const persist=()=>{if(!FIRST&&(Object.keys(D).length||X.length||Object.keys(T).length))FIRST=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify({ver:1,days:D,jobs:J,exp:X,trips:T,amt:AMT,bk:BK,first:FIRST,fmt:FMT,gal:GAL}));return true}catch(e){toast('Impossibile salvare sul telefono');return false}};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const remember=j=>{j=j.trim();if(!j||PRESET.some(x=>same(x,j)))return;J=[j,...J.filter(x=>!same(x,j))].slice(0,60)};
 const dISO=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -186,24 +197,28 @@ const monthDays=()=>Object.keys(D).filter(k=>k.slice(0,7)===VM&&D[k].m>0).sort()
 let tt;
 function toast(msg,undo,ok,label,ms){$('#tmsg').textContent=msg;$('#tok').hidden=!ok;const b=$('#tbtn');b.textContent=label||'Annulla';b.hidden=!undo;b.onclick=()=>{$('#toast').hidden=true;undo()};$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true},ms||(undo?7000:2600))}
 const DAY=864e5;
-const bkDue=()=>{if(!Object.keys(D).length&&!X.length)return false;const ref=BK||FIRST;return!ref||Date.now()-new Date(ref).getTime()>30*DAY};
+const bkDue=()=>{if(!Object.keys(D).length&&!X.length&&!Object.keys(T).length)return false;const ref=BK||FIRST;return!ref||Date.now()-new Date(ref).getTime()>30*DAY};
 const bkAgo=()=>{if(!BK)return'Non hai ancora salvato un backup';const g=Math.floor((Date.now()-new Date(BK).getTime())/DAY);return'Ultimo backup '+(g<1?'oggi':g===1?'ieri':g+' giorni fa')};
 let MULTI=false,MS=new Set();
 const targets=()=>MULTI?[...MS].filter(d=>d.slice(0,7)===VM).sort():(SEL&&SEL.slice(0,7)===VM?[SEL]:[]);
 const daysLbl=ds=>ds.length===1?dayShort(ds[0]):ds.length+' giorni';
-const setMin=(d,m)=>{m=Math.max(0,Math.min(1440,m));const old=D[d]||{};if(m<=0)delete D[d];else D[d]={m,note:old.note||'',job:old.job||''}};
+const setMin=(d,m)=>{m=Math.max(0,Math.min(1440,m));const old=D[d]||{};if(m<=0&&!T[d])delete D[d];else D[d]={m,note:old.note||'',job:old.job||''}};
+const monthTrips=()=>Object.keys(T).filter(k=>k.slice(0,7)===VM&&(T[k].k||T[k].p)).sort();
+const allDays=()=>[...new Set([...monthDays(),...monthTrips()])].sort();
+const tripEur=ks=>ks.reduce((s,k)=>s+(T[k].k?AMT.k:0)+(T[k].p?AMT.p:0),0);
+const MOON='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.6 1A4.2 4.2 0 1 0 9.4 7.6 3.4 3.4 0 0 1 6.6 1z" fill="currentColor"/></svg>',PIN='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .6a3.3 3.3 0 0 0-3.3 3.3C1.7 6.4 5 9.4 5 9.4s3.3-3 3.3-5.5A3.3 3.3 0 0 0 5 .6zm0 4.6a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6z" fill="currentColor"/></svg>';
 function applyDays(days,fn,msg){
   if(!days.length)return;
-  const snap=days.map(d=>[d,D[d]?{...D[d]}:null]),prevList=[...J];
+  const snap=days.map(d=>[d,D[d]?{...D[d]}:null,T[d]?{...T[d]}:null]),prevList=[...J];
   days.forEach(fn);
   if(!persist())return;
   FLASH=new Set(days);render();FLASH=null;
   try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
-  toast(msg,()=>{snap.forEach(([d,v])=>{if(v)D[d]=v;else delete D[d]});J=prevList;persist();render()},true);
+  toast(msg,()=>{snap.forEach(([d,v,t])=>{if(v)D[d]=v;else delete D[d];if(t)T[d]=t;else delete T[d]});J=prevList;persist();render()},true);
 }
 function setJobs(days,j){
-  days=days.filter(d=>D[d]);j=j.trim().slice(0,60);
-  applyDays(days,d=>{D[d].job=j},j?'Luogo: '+j+(days.length>1?' ('+days.length+' giorni)':''):'Luogo tolto');
+  days=days.filter(d=>D[d]||T[d]);j=j.trim().slice(0,60);
+  applyDays(days,d=>{D[d]=D[d]||{m:0,note:'',job:''};D[d].job=j},j?'Luogo: '+j+(days.length>1?' ('+days.length+' giorni)':''):'Luogo tolto');
   if(j){remember(j);persist()}
 }
 const curJob=()=>{const ds=targets().filter(d=>D[d]);if(!ds.length)return'';const j=(D[ds[0]].job||'').trim();return ds.every(d=>(D[d].job||'').trim()===j)?j:''};
@@ -293,16 +308,16 @@ function pBuild(pages){
 }
 /* Riepilogo straordinari */
 function orePdf(){
-  const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0),es=monthExp(),sum=es.reduce((s,e)=>s+e.c,0);
+  const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0),mt=monthTrips(),all=allDays();
   const wd=d=>{const s=parse(d).toLocaleDateString('it-IT',{weekday:'long'});return s.charAt(0).toUpperCase()+s.slice(1)};
-  const R=PW-PM;
-  const rows=ks.map(k=>[dfmt(k),wd(k),pCut([(D[k].job||'').trim(),D[k].note].filter(Boolean).join(' · '),46),fd(D[k].m),(D[k].m/60).toFixed(2).replace('.',',')]);
+  const R=PW-PM,nk=mt.filter(k=>T[k].k).length,np=mt.filter(k=>T[k].p).length;
+  const rows=all.map(k=>{const m=D[k]?.m||0,t=T[k]||{};return[dfmt(k),wd(k).slice(0,3)+'.',pCut([(D[k]?.job||'').trim(),D[k]?.note].filter(Boolean).join(' · '),32),m?fd(m):'',m?(m/60).toFixed(2).replace('.',','):'',t.k?'Sì':'',t.p?'Sì':'']});
   const jobs=ks.some(k=>(D[k].job||'').trim())?byJob(ks):[];
-  const pages=pTable('Riepilogo straordinari',[ks.length+(ks.length===1?' giorno':' giorni')+' con straordinari'],
-    [[PM,'l','Data'],[PM+72,'l','Giorno'],[PM+150,'l','Luogo / nota'],[R-70,'r','Ore'],[R,'r','Decimali']],rows,
-    y0=>({need:60+jobs.length*16+(es.length?30:0),draw:y=>{let c=pT(PM,y,'Totale',12,true)+pR(R-70,y,fd(tot),12,true)+pR(R,y,fdec(tot).replace(' h',''),12,true);y-=30;
-      if(jobs.length){c+='0.35 g\n'+pT(PM,y,'Ore per luogo',10,true)+'0 g\n';y-=16;jobs.forEach(([j,m])=>{c+=pT(PM,y,pCut(j,60),10)+pR(R-70,y,fd(m),10)+pR(R,y,(m/60).toFixed(2).replace('.',','),10);y-=16});y-=14}
-      if(es.length)c+='0.35 g\n'+pT(PM,y,'Spese del mese: '+feur(sum)+' ('+es.length+(es.length===1?' ricevuta':' ricevute')+'), dettaglio nella nota spese allegata.',10)+'0 g\n';
+  const sub=[ks.length+(ks.length===1?' giorno':' giorni')+' con straordinari'+(mt.length?' · '+nk+' oltre 50 km dalla sede · '+np+(np===1?' pernotto':' pernotti'):'')];
+  const pages=pTable(mt.length?'Straordinari e trasferte':'Riepilogo straordinari',sub,
+    [[PM,'l','Data'],[PM+64,'l','Giorno'],[PM+104,'l','Luogo / nota'],[R-180,'r','Ore'],[R-124,'r','Decimali'],[R-66,'r','> 50 km'],[R,'r','Pernotto']],rows,
+    ()=>({need:50+jobs.length*16,draw:y=>{let c=pT(PM,y,'Totale',12,true)+pR(R-180,y,fd(tot),12,true)+pR(R-124,y,fdec(tot).replace(' h',''),12,true)+(mt.length?pR(R-66,y,String(nk),12,true)+pR(R,y,String(np),12,true):'');y-=30;
+      if(jobs.length){c+='0.35 g\n'+pT(PM,y,'Ore per luogo',10,true)+'0 g\n';y-=16;jobs.forEach(([j,m])=>{c+=pT(PM,y,pCut(j,60),10)+pR(R-180,y,fd(m),10)+pR(R-124,y,(m/60).toFixed(2).replace('.',','),10);y-=16})}
       return c}}));
   return pBuild(pages);
 }
@@ -324,14 +339,15 @@ async function notaSpesePdf(){
   return pBuild(pages);
 }
 function render(){
-  const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0),ME=monthExp();
+  const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0),ME=monthExp(),MT=monthTrips();
   const [y,m]=VM.split('-').map(Number),first=new Date(y,m-1,1),n=new Date(y,m,0).getDate(),off=(first.getDay()+6)%7;
   let cells='';
   for(let i=0;i<off;i++)cells+='<span class="d pad"></span>';
   for(let g=1;g<=n;g++){const k=VM+'-'+p2(g),dow=(off+g-1)%7,v=D[k]?.m||0;
-    cells+=`<button class="d${dow>4?' we':''}${k===TODAY?' today':''}${(MULTI?MS.has(k):k===SEL)?' sel':''}${FLASH&&FLASH.has(k)?' flash':''}" data-day="${k}"${k>TODAY?' disabled':''} aria-label="${esc(dayLong(k))}${v?', '+fd(v):''}">${g}${v?`<i class="${v<=60?'b1':v<=120?'b2':v<=180?'b3':'b4'}">${fc(v)}</i>`:''}${X.some(e=>e.date===k)?'<b class="eur" aria-hidden="true">€</b>':''}</button>`}
+    cells+=`<button class="d${dow>4?' we':''}${k===TODAY?' today':''}${(MULTI?MS.has(k):k===SEL)?' sel':''}${FLASH&&FLASH.has(k)?' flash':''}" data-day="${k}"${k>TODAY?' disabled':''} aria-label="${esc(dayLong(k))}${v?', '+fd(v):''}">${g}${v?`<i class="${v<=60?'b1':v<=120?'b2':v<=180?'b3':'b4'}">${fc(v)}</i>`:''}${X.some(e=>e.date===k)?'<b class="eur" aria-hidden="true">€</b>':''}${T[k]&&(T[k].k||T[k].p)?`<span class="trp">${T[k].k?`<em class="tk">${PIN}</em>`:''}${T[k].p?`<em class="tp">${MOON}</em>`:''}</span>`:''}</button>`}
   const TD=targets(),nd=TD.length,vals=TD.map(d=>D[d]?.m||0),mixed=nd>1&&vals.some(v=>v!==vals[0]);
-  const cur=n&&!mixed?vals[0]:0,hasH=nd>0&&vals.every(v=>v>0),cj=curJob();
+  const cur=nd&&!mixed?vals[0]:0,hasH=nd>0&&TD.every(d=>(D[d]?.m||0)>0||(T[d]&&(T[d].k||T[d].p))),cj=curJob();
+  const allK=nd>0&&TD.every(d=>T[d]?.k),allP=nd>0&&TD.every(d=>T[d]?.p);
   const jobsMixed=hasH&&nd>1&&!cj&&TD.some(d=>(D[d].job||'').trim());
   const title=MULTI?(nd?nd+(nd===1?' giorno selezionato':' giorni selezionati'):'Più giorni'):(SEL===TODAY?'Oggi, '+dayLong(SEL):(x=>x.charAt(0).toUpperCase()+x.slice(1))(dayLong(SEL||TODAY)));
   const sub=MULTI&&nd?TD.map(d=>Number(d.slice(8))).join(', ')+' '+parse(TD[0]).toLocaleDateString('it-IT',{month:'long'}):'';
@@ -345,7 +361,10 @@ function render(){
         <div class="combo"><input id="job" maxlength="60" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="${jobsMixed?'Luoghi diversi':"Scrivi o scegli dall'elenco"}" value="${esc(cj)}">
           <button class="cbtn" id="cbtn" aria-label="Luoghi usati in passato" aria-expanded="false">${CHEV}</button>
           <div class="menu" id="menu" hidden></div></div>
-        ${MULTI?'':`<input id="note" maxlength="140" enterkeyhint="done" placeholder="Nota (facoltativa)" value="${esc(D[SEL].note||'')}">`}</div>`:''}
+        ${MULTI?'':`<input id="note" maxlength="140" enterkeyhint="done" placeholder="Nota (facoltativa)" value="${esc(D[SEL]?.note||'')}">`}</div>`:''}
+      <div class="trip"><div class="plh"><span class="lbl">Trasferta${nd>1?' per tutti':''}</span></div>
+        <div class="tbtns"><button class="tt${allK?' on':''}" data-trip="k"><em class="tk">${PIN}</em><span>Oltre 50 km<small>dalla sede</small></span></button>
+        <button class="tt${allP?' on':''}" data-trip="p"><em class="tp">${MOON}</em><span>Pernotto<small>trasferta con notte</small></span></button></div></div>
       ${speseHTML()}
     </section>`:`<section class="g card"><h2>${MULTI?'Seleziona i giorni':'Scegli un giorno'}</h2><p class="hint">${MULTI?'Tocca nel calendario tutti i giorni con le stesse ore, poi scegli la durata: si salva su tutti insieme.':'Tocca un giorno nel calendario per segnare o correggere le ore.'}</p></section>`;
   $('#app').innerHTML=`
@@ -354,13 +373,14 @@ function render(){
     <div class="mnav g"><button class="ib" data-mv="-1" aria-label="Mese precedente">‹</button><b>${esc(monthLbl(VM))}</b><button class="ib" data-mv="1"${VM>=TODAY.slice(0,7)?' disabled':''} aria-label="Mese successivo">›</button></div></header>
   <section class="g card hero"><div class="lbl">Totale del mese</div><div class="big">${Math.floor(tot/60)}<small>h</small> ${p2(tot%60)}<small>min</small></div>
     <div class="stats"><div><strong>${fdec(tot)}</strong>decimali</div><div><strong>${ks.length}</strong>${ks.length===1?'giorno':'giorni'}</div>${ME.length?`<div><strong>${feur(ME.reduce((s,e)=>s+e.c,0))}</strong>spese (${ME.length})</div>`:''}</div>
+    ${MT.length?`<div class="jobs"><div class="jr"><span style="white-space:normal">Trasferte: ${MT.filter(k=>T[k].k).length} oltre 50 km${MT.some(k=>T[k].p)?' · '+MT.filter(k=>T[k].p).length+(MT.filter(k=>T[k].p).length===1?' pernotto':' pernotti'):''}</span></div></div>`:''}
     ${ks.some(k=>(D[k].job||'').trim())?`<div class="jobs">${byJob(ks).map(([j,m])=>`<div class="jr"><span>${esc(j)}</span><b>${fd(m)}</b></div>`).join('')}</div>`:''}</section>
-  <section class="g card"><div class="calh"><span class="lbl">${MULTI?'Tocca i giorni da segnare insieme':'Tocca un giorno per segnare le ore'}</span><button class="sec sm${MULTI?' on':''}" id="multi">${MULTI?'Fine':'Più giorni'}</button></div><div class="wk">${['L','M','M','G','V','S','D'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cal">${cells}</div><div class="legend"><span><i style="background:#14b8c8"></i>fino a 1 h</span><span><i style="background:#3d6bff"></i>fino a 2 h</span><span><i style="background:#a64dff"></i>fino a 3 h</span><span><i style="background:#ff453a"></i>oltre 3 h</span><span><b style="color:#ffd60a;font-size:11px">€</b>ricevuta</span></div></section>
+  <section class="g card"><div class="calh"><span class="lbl">${MULTI?'Tocca i giorni da segnare insieme':'Tocca un giorno per segnare le ore'}</span><button class="sec sm${MULTI?' on':''}" id="multi">${MULTI?'Fine':'Più giorni'}</button></div><div class="wk">${['L','M','M','G','V','S','D'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cal">${cells}</div><div class="legend"><span><i style="background:#14b8c8"></i>fino a 1 h</span><span><i style="background:#3d6bff"></i>fino a 2 h</span><span><i style="background:#a64dff"></i>fino a 3 h</span><span><i style="background:#ff453a"></i>oltre 3 h</span><span><b style="color:#ffd60a;font-size:11px">€</b>ricevuta</span><span><em class="tk lg">${PIN}</em>oltre 50 km</span><span><em class="tp lg">${MOON}</em>pernotto</span></div></section>
   ${dayCard}
   <section class="g card"><h2>Fine mese</h2>
-    <div class="acts"><button class="pri" id="mail"${ks.length||ME.length?'':' disabled'}>Prepara mail</button><button class="sec" id="copy"${ks.length||ME.length?'':' disabled'}>Copia testo</button></div>
+    <div class="acts"><button class="pri" id="mail"${ks.length||ME.length||MT.length?'':' disabled'}>Prepara mail</button><button class="sec" id="copy"${ks.length||ME.length||MT.length?'':' disabled'}>Copia testo</button></div>
     <div class="fmt"><span class="lbl">Ore nella mail</span><div class="seg">${[['pdf','PDF'],['xlsx','Excel'],['both','Entrambi']].map(([k,l])=>`<button class="${FMT===k?'on':''}" data-fmt="${k}">${l}</button>`).join('')}</div></div>
-    <div class="three"><button class="sec" id="opdf"${ks.length?'':' disabled'}>PDF ore</button><button class="sec" id="xlsx"${ks.length||ME.length?'':' disabled'}>Excel</button><button class="sec" id="pdf"${ME.length?'':' disabled'}>PDF spese</button></div>
+    <div class="three"><button class="sec" id="opdf"${ks.length||MT.length?'':' disabled'}>PDF ore</button><button class="sec" id="xlsx"${ks.length||ME.length||MT.length?'':' disabled'}>Excel</button><button class="sec" id="pdf"${ME.length?'':' disabled'}>PDF spese</button></div>
     <p class="note">"Prepara mail" apre Condividi con ${FMT==='pdf'?'il PDF delle ore':FMT==='xlsx'?"l'Excel delle ore":"il PDF e l'Excel delle ore"}${ME.length?' e la nota spese con le '+ME.length+(ME.length===1?' ricevuta':' ricevute'):''} già allegati: scegli Mail.</p>
     <details><summary>Backup dei dati</summary>
       <div class="bk"><button class="sec" id="bsave">Salva backup</button><button class="sec" id="bload">Ripristina</button></div>
@@ -385,17 +405,18 @@ function monthXlsx(){
   const NS='http://schemas.openxmlformats.org/',HD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const ks=monthDays(),r2=x=>Math.round(x*100)/100;
   const ser=d=>{const[y,m,g]=d.split('-').map(Number);return(Date.UTC(y,m-1,g)-Date.UTC(1899,11,30))/864e5};
-  const rows=[[{v:'Straordinari – '+monthLbl(VM),s:8}],[],['Data','Giorno','Commessa / luogo','Durata','Ore','Nota'].map(v=>({v,s:5}))];
+  const mt=monthTrips(),all=allDays(),hasT=mt.length>0;
+  const rows=[[{v:(hasT?'Straordinari e trasferte – ':'Straordinari – ')+monthLbl(VM),s:8}],[],['Data','Giorno','Commessa / luogo','Durata','Ore',...(hasT?['Oltre 50 km','Pernotto']:[]),'Nota'].map(v=>({v,s:5}))];
   let tot=0,dec=0;
-  ks.forEach(k=>{const m=D[k].m;tot+=m;dec+=r2(m/60);rows.push([{t:'n',v:ser(k),s:1},{v:parse(k).toLocaleDateString('it-IT',{weekday:'long'})},{v:D[k].job||''},{t:'n',v:m/1440,s:3},{t:'n',v:r2(m/60),s:4},{v:D[k].note||''}])});
-  const a=4,b=Math.max(4,3+ks.length);
-  rows.push([]);rows.push([{v:'Totale',s:5},{v:ks.length+(ks.length===1?' giorno':' giorni'),s:5},null,{f:'SUM(D'+a+':D'+b+')',v:tot/1440,s:6},{f:'SUM(E'+a+':E'+b+')',v:r2(dec),s:7},null]);
+  all.forEach(k=>{const m=D[k]?.m||0;tot+=m;dec+=r2(m/60);rows.push([{t:'n',v:ser(k),s:1},{v:parse(k).toLocaleDateString('it-IT',{weekday:'long'})},{v:D[k]?.job||''},m?{t:'n',v:m/1440,s:3}:null,m?{t:'n',v:r2(m/60),s:4}:null,...(hasT?[{v:T[k]?.k?'Sì':''},{v:T[k]?.p?'Sì':''}]:[]),{v:D[k]?.note||''}])});
+  const a=4,b=Math.max(4,3+all.length);
+  rows.push([]);rows.push([{v:'Totale',s:5},{v:ks.length+(ks.length===1?' giorno':' giorni')+' di straordinario',s:5},null,{f:'SUM(D'+a+':D'+b+')',v:tot/1440,s:6},{f:'SUM(E'+a+':E'+b+')',v:r2(dec),s:7},...(hasT?[{f:'COUNTIF(F'+a+':F'+b+',"Sì")',v:mt.filter(k=>T[k].k).length,s:5},{f:'COUNTIF(G'+a+':G'+b+',"Sì")',v:mt.filter(k=>T[k].p).length,s:5}]:[]),null]);
   if(ks.some(k=>(D[k].job||'').trim())){rows.push([]);rows.push([{v:'Per commessa / luogo',s:5}]);byJob(ks).forEach(([j,m])=>rows.push([null,null,{v:j},{t:'n',v:m/1440,s:3},{t:'n',v:r2(m/60),s:4}]))}
   const sheetXml=(rows,cols)=>HD+'<worksheet xmlns="'+NS+'spreadsheetml/2006/main"><cols>'+cols.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((c,ci)=>{if(!c)return'';const ref=colL(ci)+(ri+1),s=c.s?' s="'+c.s+'"':'';
     if(c.f)return'<c r="'+ref+'"'+s+'><f>'+XE(c.f)+'</f><v>'+c.v+'</v></c>';
     if(c.t==='n')return'<c r="'+ref+'"'+s+'><v>'+c.v+'</v></c>';
     return'<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+XE(c.v)+'</t></is></c>'}).join('')+'</row>').join('')+'</sheetData></worksheet>';
-  const sheets=[[monthLbl(VM),sheetXml(rows,[12,12,28,9,8,40])]];
+  const sheets=[[monthLbl(VM),sheetXml(rows,hasT?[12,12,28,9,8,12,10,36]:[12,12,28,9,8,40])]];
   const es=monthExp();
   if(es.length){const sr=[[{v:'Spese – '+monthLbl(VM),s:8}],[],['Data','Giorno','Categoria','Luogo','Nota','Importo'].map(v=>({v,s:5}))];
     es.forEach(e=>sr.push([{t:'n',v:ser(e.date),s:1},{v:parse(e.date).toLocaleDateString('it-IT',{weekday:'long'})},{v:e.cat},{v:D[e.date]?.job||''},{v:e.note||''},{t:'n',v:e.c/100,s:9}]));
@@ -423,11 +444,14 @@ const toB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.
 const fromB64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})};
 async function saveBackup(){
   const photos={};for(const e of X){try{const b=await idb.get(e.id);if(b)photos[e.id]=await toB64(b)}catch(err){}}
-  const ok=await shareFile(new Blob([JSON.stringify({app:'straordinari',ver:2,saved:new Date().toISOString(),days:D,jobs:J,exp:X,photos})],{type:'application/json'}),'straordinari-backup-'+TODAY+'.json');
+  const ok=await shareFile(new Blob([JSON.stringify({app:'straordinari',ver:2,saved:new Date().toISOString(),days:D,jobs:J,exp:X,trips:T,amt:AMT,photos})],{type:'application/json'}),'straordinari-backup-'+TODAY+'.json');
   if(ok){BK=new Date().toISOString();persist();render();toast('Backup salvato',null,true)}
 }
-function summary(){const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0);
-  return['Straordinari – '+monthLbl(VM),'',...ks.map(k=>dayShort(k)+'  '+fd(D[k].m)+(D[k].job?'  '+D[k].job:'')+(D[k].note?'  ('+D[k].note+')':'')),'','Totale: '+fd(tot)+' ('+fdec(tot)+') in '+ks.length+(ks.length===1?' giorno':' giorni'),...(monthExp().length?['','Spese da rimborsare:',...monthExp().map(e=>dayShort(e.date)+'  '+e.cat+'  '+feur(e.c)+(e.note?'  ('+e.note+')':'')),'Totale spese: '+feur(monthExp().reduce((s,e)=>s+e.c,0))+' (ricevute nel PDF allegato)']:[])].join('\n')}
+function summary(){const ks=monthDays(),tot=ks.reduce((s,k)=>s+D[k].m,0),mt=monthTrips(),all=allDays(),es=monthExp();
+  const line=k=>{const m=D[k]?.m||0,t=T[k]||{};return dayShort(k)+'  '+[m?fd(m):'',D[k]?.job||'',t.k&&t.p?'trasferta con pernotto':t.k?'oltre 50 km':t.p?'pernotto':''].filter(Boolean).join(' · ')+(D[k]?.note?'  ('+D[k].note+')':'')};
+  return[(mt.length?'Straordinari e trasferte – ':'Straordinari – ')+monthLbl(VM),'',...all.map(line),'','Totale straordinari: '+fd(tot)+' ('+fdec(tot)+') in '+ks.length+(ks.length===1?' giorno':' giorni'),
+    ...(mt.length?['Trasferte: '+mt.filter(k=>T[k].k).length+' giorni oltre 50 km dalla sede, '+mt.filter(k=>T[k].p).length+' con pernotto']:[]),
+    ...(es.length?['','Spese da rimborsare:',...es.map(e=>dayShort(e.date)+'  '+e.cat+'  '+feur(e.c)+(e.note?'  ('+e.note+')':'')),'Totale spese: '+feur(es.reduce((s,e)=>s+e.c,0))+' (ricevute nel PDF allegato)']:[])].join('\n')}
 /* ---------- eventi ---------- */
 // toccare il menu non deve togliere il fuoco al campo (altrimenti la lista sparisce prima del tocco)
 document.addEventListener('pointerdown',ev=>{if(ev.target.closest('.menu,.cbtn'))ev.preventDefault();else if(!ev.target.closest('.combo'))closeMenu()});
@@ -443,7 +467,7 @@ document.addEventListener('click',ev=>{
     applyDays(ds,d=>setMin(d,v),v?'Salvato · '+daysLbl(ds)+': '+fd(v):daysLbl(ds)+(ds.length>1?' azzerati':' azzerato'));return}
   if(t.dataset.add){const a=Number(t.dataset.add),ds=targets();
     applyDays(ds,d=>setMin(d,(D[d]?.m||0)+a),ds.length===1?((D[ds[0]]?.m||0)+a>0?'Salvato · '+daysLbl(ds)+': '+fd(Math.min(1440,(D[ds[0]]?.m||0)+a)):daysLbl(ds)+' azzerato'):'Salvato · '+daysLbl(ds)+' '+(a>0?'+':'−')+' 15 min');return}
-  if(t.id==='mail'){(async()=>{const nm=monthLbl(VM),list=[],hasH=monthDays().length;
+  if(t.id==='mail'){(async()=>{const nm=monthLbl(VM),list=[],hasH=monthDays().length||monthTrips().length;
     if(hasH&&FMT!=='xlsx')list.push([orePdf(),'Straordinari '+nm+'.pdf']);
     if(FMT!=='pdf'||!hasH)list.push([monthXlsx(),'Straordinari '+nm+'.xlsx']);
     if(monthExp().length){toast('Preparo la nota spese…');list.push([await notaSpesePdf(),'Nota spese '+nm+'.pdf'])}
@@ -455,6 +479,8 @@ document.addEventListener('click',ev=>{
   if(t.id==='xadd'){$('#xfile').click();return}
   if(t.id==='xcancel'){if(DRAFT)URL.revokeObjectURL(DRAFT.url);DRAFT=null;render();return}
   if(t.dataset.cat){if(DRAFT){DRAFT.cat=t.dataset.cat;document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('on',b.dataset.cat===DRAFT.cat))}return}
+  if(t.dataset.trip){const f=t.dataset.trip,ds=targets(),on=!ds.every(d=>T[d]?.[f]),lbl=f==='k'?'Oltre 50 km':'Pernotto';
+    applyDays(ds,d=>{const o=T[d]||{};o[f]=on;if(!o.k&&!o.p){delete T[d];if(D[d]&&!(D[d].m>0))delete D[d]}else T[d]=o},(on?'Trasferta · ':'Tolto · ')+lbl+' · '+daysLbl(ds));return}
   if(t.id==='galtog'){GAL=!GAL;persist();render();return}
   if(t.id==='xsave'&&DRAFT&&SEL){const c=parseEur($('#amt').value);if(!c){toast("Scrivi l'importo, per esempio 4,50");$('#amt').focus();return}
     if(GAL&&DRAFT.orig){try{const fl=[new File([DRAFT.orig],'ricevuta-'+SEL+'.jpg',{type:DRAFT.orig.type||'image/jpeg'})];if(navigator.canShare&&navigator.canShare({files:fl}))navigator.share({files:fl}).catch(()=>{})}catch(e){}}
@@ -472,9 +498,11 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('focusin',ev=>{if(ev.target.id==='job')openMenu(ev.target.value)});
 document.addEventListener('input',ev=>{if(ev.target.id==='job')openMenu(ev.target.value);if(DRAFT&&ev.target.id==='amt')DRAFT.amt=ev.target.value;if(DRAFT&&ev.target.id==='xnote')DRAFT.note=ev.target.value});
-document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&['job','note','amt','xnote'].includes(ev.target.id)){ev.preventDefault();ev.target.blur()}if(ev.key==='Escape')closeMenu()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&['job','note','amt','xnote','amtk','amtp'].includes(ev.target.id)){ev.preventDefault();ev.target.blur()}if(ev.key==='Escape')closeMenu()});
 document.addEventListener('change',ev=>{
   if(ev.target.id==='job'&&ev.target.isConnected){const v=ev.target.value.trim();if(v&&v!==curJob()||(!v&&curJob()))setJobs(targets(),v);else closeMenu()}
+  if((ev.target.id==='amtk'||ev.target.id==='amtp')){const v=ev.target.value.trim();AMT[ev.target.id==='amtk'?'k':'p']=v?parseEur(v):0;persist();render();toast('Importo salvato',null,true)}
+  if(ev.target.id==='note'&&SEL&&!D[SEL]&&T[SEL]){D[SEL]={m:0,note:'',job:''}}
   if(ev.target.id==='note'&&SEL&&D[SEL]){D[SEL].note=ev.target.value.trim().slice(0,140);persist();toast('Nota salvata',null,true)}
   if(ev.target.id==='xfile'){const f=ev.target.files[0];ev.target.value='';if(!f)return;toast('Preparo la foto…');
     shrink(f).then(r=>{if(DRAFT)URL.revokeObjectURL(DRAFT.url);DRAFT={...r,orig:f,cam:/^image\.(jpe?g|heic)$/i.test(f.name||'')&&Date.now()-(f.lastModified||0)<120000,url:URL.createObjectURL(r.blob),cat:DRAFT?.cat||'Parcheggio',amt:DRAFT?.amt||'',note:DRAFT?.note||''};$('#toast').hidden=true;render();setTimeout(()=>{const a=$('#amt');if(a){a.scrollIntoView({block:'center',behavior:'smooth'})}},60)})
@@ -484,9 +512,10 @@ document.addEventListener('change',ev=>{
       const clean={};for(const[k,v]of Object.entries(j.days))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&Number(v.m)>=0)clean[k]={m:Math.min(1440,Math.round(Number(v.m))),note:String(v.note||'').slice(0,140),job:String(v.job||'').slice(0,60)};
       const cleanX=Array.isArray(j.exp)?j.exp.filter(e=>e&&e.id&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&Number(e.c)>0).map(e=>({id:String(e.id),date:e.date,cat:String(e.cat||'Altro').slice(0,20),c:Math.round(Number(e.c)),note:String(e.note||'').slice(0,80),w:Number(e.w)||0,h:Number(e.h)||0})):[];
       if(j.photos)for(const[id,b64]of Object.entries(j.photos)){try{idb.put(id,fromB64(b64))}catch(err){}}
-      const prevX=X;X=cleanX;
+      const cleanT={};if(j.trips&&typeof j.trips==='object')for(const[k,v]of Object.entries(j.trips))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&(v.k||v.p))cleanT[k]={k:!!v.k,p:!!v.p};
+      const prevX=X,prevT=T,prevA=AMT;X=cleanX;T=cleanT;if(j.amt)AMT={k:Math.max(0,Math.round(Number(j.amt.k)||0)),p:Math.max(0,Math.round(Number(j.amt.p)||0))};
       const prev=D,prevJ=J;D=clean;J=Array.isArray(j.jobs)?j.jobs.filter(x=>typeof x==='string').map(x=>x.slice(0,60)):[];Object.values(clean).forEach(v=>remember(v.job||''));
-      persist();render();toast('Backup ripristinato: '+Object.keys(clean).length+' giorni'+(cleanX.length?', '+cleanX.length+' spese':''),()=>{D=prev;J=prevJ;X=prevX;persist();render()})})
+      persist();render();toast('Backup ripristinato: '+Object.keys(clean).length+' giorni'+(cleanX.length?', '+cleanX.length+' spese':''),()=>{D=prev;J=prevJ;X=prevX;T=prevT;AMT=prevA;persist();render()})})
     .catch(()=>toast('File di backup non valido'))}
 });
 render();
